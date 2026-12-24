@@ -66,7 +66,6 @@ function init() {
     controls: ['zoomControl']
   });
 
-  // Рисуем 4 тарифных круга от базы в Шибанково
   [[12000,'#64748b'],[5000,'#0284c7'],[4000,'#0ea5e9'],[2000,'#16a34a']].forEach(z => {
     const circle = new ymaps.Circle([base, z[0]], {}, {
       fillColor: z[1] + '10',
@@ -96,7 +95,6 @@ function init() {
       line = new ymaps.Polyline([pA, pB], {}, { strokeColor: '#22c55e', strokeWidth: 4 });
       map.geoObjects.add(line);
 
-      // Считаем расстояние с коэффициентом дорог 1.25
       const directMeters = ymaps.coordSystem.geo.getDistance(pA, pB);
       km = (directMeters / 1000) * 1.25;
       document.getElementById('dist').innerText = '~' + km.toFixed(1) + ' км';
@@ -119,9 +117,23 @@ function rst() {
 
 function calc() {
   let p = 250, z = '1-й круг (до 2 км)';
-  if (km > 7.5) { p = 1000; z = '4-й круг (пригород)'; }
-  else if (km > 4) { p = 650; z = '3-й круг (город)'; }
-  else if (km > 2) { p = 400; z = '2-й круг (до 4 км)'; }
+  if (km > 53) {
+    // До МКАД (38 км сверх 15 км) по 50 ₽/км + внутри МКАД по 100 ₽/км
+    p = 1000 + (38 * 50) + Math.round(km - 53) * 100;
+    z = 'Москва внутри МКАД (50 ₽/км до МКАД + 100 ₽/км внутри)';
+  } else if (km > 15) {
+    p = 1000 + Math.round(km - 15) * 50;
+    z = 'Трасса до МКАД (+50 ₽/км после 15 км)';
+  } else if (km > 7.5) {
+    p = 1000;
+    z = '4-й круг (пригород)';
+  } else if (km > 4) {
+    p = 650;
+    z = '3-й круг (город)';
+  } else if (km > 2) {
+    p = 400;
+    z = '2-й круг (до 4 км)';
+  }
   if (document.getElementById('night').checked) p *= 2;
   if (document.getElementById('hard').checked) p += 200;
   if (document.getElementById('promo').checked) p = Math.round(p * 0.8);
