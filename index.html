@@ -4,7 +4,6 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Ваш Курьер — Наро-Фоминск</title>
-<link rel="stylesheet" href="https://cloudflare.com" />
 <style>
 * { box-sizing: border-box; font-family: system-ui, sans-serif; }
 body { margin: 0; padding: 12px; background: #0f172a; color: #f8fafc; }
@@ -46,19 +45,44 @@ input[type="tel"] { width: 100%; padding: 11px; margin-top: 10px; border-radius:
 <input type="tel" id="ph" placeholder="Ваш телефон или @Telegram">
 <button class="btn-go" onclick="snd()">Оформить заказ</button>
 </div>
-<script src="https://cloudflare.com"></script>
 <script>
-const base = [55.3985, 36.7165];
-const map = L.map('map').setView([55.388, 36.73], 12);
-L.tileLayer('https://openstreetmap.org{z}/{x}/{y}.png', { attribution: '© OSM' }).addTo(map);
-[[12000,'#64748b'],[5000,'#0ea5e9'],[4000,'#38bdf8'],[2000,'#22c55e']].forEach(z =>
-  L.circle(base, { radius: z[0], color: z[1], weight: 1.5, fillOpacity: 0.05, interactive: false }).addTo(map)
-);
-let pA = null, pB = null, mA = null, mB = null, line = null, km = 0;
+const h = 'https:/' + '/';
+const css = document.createElement('link');
+css.rel = 'stylesheet';
+css.href = h + 'https://cloudflare.com';
+document.head.appendChild(css);
+
+const scr = document.createElement('script');
+scr.src = h + 'https://cloudflare.com';
+scr.onload = initMap;
+document.body.appendChild(scr);
+
+let map, pA = null, pB = null, mA = null, mB = null, line = null, km = 0;
+
+function initMap() {
+  const base = [55.3985, 36.7165];
+  map = L.map('map').setView([55.388, 36.73], 12);
+  L.tileLayer(h + 'tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '© OSM' }).addTo(map);
+  [[12000,'#64748b'],[5000,'#0ea5e9'],[4000,'#38bdf8'],[2000,'#22c55e']].forEach(z =>
+    L.circle(base, { radius: z[0], color: z[1], weight: 1.5, fillOpacity: 0.05, interactive: false }).addTo(map)
+  );
+  map.on('click', async e => {
+    if (!pA) {
+      pA = e.latlng; mA = L.marker(pA).addTo(map);
+      document.getElementById('hint').innerHTML = '👆 Теперь нажмите на карту: точка <b>Б (Куда)</b>';
+      document.getElementById('aA').innerText = await addr(pA.lat, pA.lng);
+    } else if (!pB) {
+      pB = e.latlng; mB = L.marker(pB).addTo(map);
+      document.getElementById('hint').innerHTML = '✅ Готово! Введите контакт и нажмите «Оформить заказ»';
+      document.getElementById('aB').innerText = await addr(pB.lat, pB.lng);
+      await route();
+    }
+  });
+}
 
 async function addr(lat, lng) {
   try {
-    const r = await fetch(`https://openstreetmap.org{lat}&lon=${lng}&accept-language=ru`);
+    const r = await fetch(h + 'nominatim.openstreetmap.org/reverse?format=json&lat=' + lat + '&lon=' + lng + '&accept-language=ru');
     const d = await r.json();
     const a = d.address || {};
     const s = (a.road || a.suburb || a.village || '') + (a.house_number ? ', ' + a.house_number : '');
@@ -69,7 +93,7 @@ async function addr(lat, lng) {
 async function route() {
   document.getElementById('dist').innerText = 'считаю...';
   try {
-    const r = await fetch(`https://project-osrm.org{pA.lng},${pA.lat};${pB.lng},${pB.lat}?overview=full&geometries=geojson`);
+    const r = await fetch(h + 'router.project-osrm.org/route/v1/driving/' + pA.lng + ',' + pA.lat + ';' + pB.lng + ',' + pB.lat + '?overview=full&geometries=geojson');
     const d = await r.json();
     km = d.routes[0].distance / 1000;
     document.getElementById('dist').innerText = km.toFixed(1) + ' км';
@@ -83,20 +107,8 @@ async function route() {
   calc();
 }
 
-map.on('click', async e => {
-  if (!pA) {
-    pA = e.latlng; mA = L.marker(pA).addTo(map);
-    document.getElementById('hint').innerHTML = '👆 Теперь нажмите на карту: точка <b>Б (Куда)</b>';
-    document.getElementById('aA').innerText = await addr(pA.lat, pA.lng);
-  } else if (!pB) {
-    pB = e.latlng; mB = L.marker(pB).addTo(map);
-    document.getElementById('hint').innerHTML = '✅ Готово! Введите контакт и нажмите «Оформить заказ»';
-    document.getElementById('aB').innerText = await addr(pB.lat, pB.lng);
-    await route();
-  }
-});
-
 function rst() {
+  if (!map) return;
   if (mA) map.removeLayer(mA); if (mB) map.removeLayer(mB); if (line) map.removeLayer(line);
   pA = pB = null; km = 0;
   document.getElementById('aA').innerText = document.getElementById('aB').innerText = document.getElementById('dist').innerText = '—';
@@ -113,14 +125,14 @@ function calc() {
   if (document.getElementById('hard').checked) p += 200;
   if (document.getElementById('promo').checked) p = Math.round(p * 0.8);
   document.getElementById('tot').innerText = p + ' ₽';
-  document.getElementById('note').innerText = z + (km > 0 ? ` • ${km.toFixed(1)} км` : '');
+  document.getElementById('note').innerText = z + (km > 0 ? ' • ' + km.toFixed(1) + ' км' : '');
 }
 
 function snd() {
   const ph = document.getElementById('ph').value.trim();
   if (!pA || !pB) return alert('Отметьте на карте точки А и Б');
   if (!ph) return alert('Укажите телефон или Telegram');
-  alert(`Заказ: ${document.getElementById('aA').innerText} → ${document.getElementById('aB').innerText}\nСумма: ${document.getElementById('tot').innerText}\nКонтакт: ${ph}`);
+  alert('Заказ: ' + document.getElementById('aA').innerText + ' → ' + document.getElementById('aB').innerText + '\nСумма: ' + document.getElementById('tot').innerText + '\nКонтакт: ' + ph);
 }
 </script>
 </body>
