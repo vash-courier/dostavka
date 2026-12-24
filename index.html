@@ -245,7 +245,7 @@
 
     ["tPromo", "tNight", "tDetour"].forEach(function(id) { $(id).onchange = calc; });
 
-    $("frm").onsubmit = async function(e) {
+       $("frm").onsubmit = function(e) {
       e.preventDefault();
       if (!pA || !pB) return;
       var btn = $("subBtn"), msg = $("msg");
@@ -266,25 +266,39 @@
 
       var gasUrl = ["https:", "", "script." + "google.com", "macros", "s", "AKfycbyJWe-2olKYobMXL0VyDGnq5sWd-2u9vdHORkPViJ-xp1GzIRFZm5qBEDc8dr3ReNx7Yw", "exec"].join("/");
 
+      var ifr = document.getElementById("hidden_ifr");
+      if (!ifr) {
+        ifr = document.createElement("iframe");
+        ifr.id = "hidden_ifr";
+        ifr.name = "hidden_ifr";
+        ifr.style.display = "none";
+        document.body.appendChild(ifr);
+      }
 
-      try {
-        await fetch(gasUrl, {
-          method: "POST",
-          mode: "no-cors",
-          headers: { "Content-Type": "text/plain;charset=utf-8" },
-          body: JSON.stringify({ text: txt })
-        });
+      var tempForm = document.createElement("form");
+      tempForm.method = "POST";
+      tempForm.action = gasUrl;
+      tempForm.target = "hidden_ifr";
+      tempForm.style.display = "none";
+
+      var inp = document.createElement("input");
+      inp.type = "hidden";
+      inp.name = "text";
+      inp.value = txt;
+      tempForm.appendChild(inp);
+
+      document.body.appendChild(tempForm);
+      tempForm.submit();
+      document.body.removeChild(tempForm);
+
+      setTimeout(function() {
         msg.style.color = "#34d399";
         msg.textContent = "✅ Заявка принята! Скоро свяжусь с вами.";
         $("frm").reset();
         calc();
-      } catch (err) {
-        msg.style.color = "#f87171";
-        msg.textContent = "❌ Ошибка сети. Напишите напрямую: @Shuriko89";
-      } finally {
         btn.disabled = false;
         btn.textContent = "Оформить заказ";
-      }
+      }, 900);
     };
   }
 })();
