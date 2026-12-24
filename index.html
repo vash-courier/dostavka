@@ -1,25 +1,42 @@
-<div class="logo" style="width:64px">
-  <svg width="58" height="38" viewBox="0 0 120 75">
-    <defs>
-      <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
-        <stop offset="0%" stop-color="#f1f5f9"/>
-        <stop offset="50%" stop-color="#94a3b8"/>
-        <stop offset="100%" stop-color="#475569"/>
-      </linearGradient>
-      <linearGradient id="gg" x1="0%" y1="0%" x2="0%" y2="100%">
-        <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.75"/>
-        <stop offset="100%" stop-color="#0f172a"/>
-      </linearGradient>
-    </defs>
-    <ellipse cx="60" cy="64" rx="48" ry="5" fill="#000" opacity="0.65"/>
-    <path d="M14 48 C14 40 18 35 28 33 L42 18 C48 13 58 12 72 13 C86 14 96 22 103 33 L109 38 C112 41 112 49 108 53 L14 53 Z" fill="url(#bg)" stroke="#e2e8f0" stroke-width="1.2"/>
-    <path d="M33 32 L45 18 C50 15 62 15 72 16 L84 32 Z" fill="url(#gg)"/>
-    <line x1="60" y1="16" x2="60" y2="32" stroke="#1e293b" stroke-width="2.5"/>
-    <path d="M101 36 L110 39 L107 44 L99 42 Z" fill="#fef08a"/>
-    <path d="M14 37 L19 37 L18 44 L14 44 Z" fill="#ef4444"/>
-    <circle cx="33" cy="53" r="11" fill="#0f172a" stroke="#334155" stroke-width="2"/>
-    <circle cx="33" cy="53" r="5" fill="#cbd5e1"/>
-    <circle cx="89" cy="53" r="11" fill="#0f172a" stroke="#334155" stroke-width="2"/>
-    <circle cx="89" cy="53" r="5" fill="#cbd5e1"/>
-  </svg>
-</div>
+  const opts = [];
+  if (document.getElementById('promo').checked) opts.push('Первый заказ (-20%)');
+  if (document.getElementById('night').checked) opts.push('Ночной X2');
+  if (document.getElementById('hard').checked) opts.push('Тёрновка/СНТ (+200 ₽)');
+
+  const ymLink = p + ['yandex','ru'].join('.') + '/maps/?pt=';
+  const msg = '📦 НОВЫЙ ЗАКАЗ — ВАШ КУРЬЕР\n\n' +
+    '💰 Сумма: ' + document.getElementById('tot').innerText + '\n' +
+    '🛣 Расстояние: ~' + km.toFixed(1) + ' км\n' +
+    '📞 Контакт: ' + ph + '\n' +
+    (opts.length ? '⚙️ Опции: ' + opts.join(', ') + '\n' : '') +
+    '\n📍 Точка А: ' + ymLink + pA[1].toFixed(5) + ',' + pA[0].toFixed(5) + '&z=16\n' +
+    '🏁 Точка Б: ' + ymLink + pB[1].toFixed(5) + ',' + pB[0].toFixed(5) + '&z=16';
+
+  const tk = '9083144152:AAE_6yvpXTCdQ7QTwRQePlyBXTcVJP-JUPs';
+  const cid = '1283501121';
+  const api = p + ['api','telegram','org'].join('.') + '/bot' + tk + '/sendMessage';
+
+  try {
+    const res = await fetch(api, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ chat_id: cid, text: msg })
+    });
+    const data = await res.json();
+    if (data.ok) {
+      alert('✅ Заявка отправлена! Водитель скоро свяжется с вами.');
+      rst();
+      document.getElementById('ph').value = '';
+    } else {
+      alert('⚠️ Ошибка Telegram: убедитесь, что в боте нажат Start.');
+    }
+  } catch (e) {
+    alert('⚠️ Ошибка сети. Попробуйте ещё раз.');
+  } finally {
+    btn.disabled = false;
+    btn.innerText = 'Оформить заказ';
+  }
+}
+</script>
+</body>
+</html>
