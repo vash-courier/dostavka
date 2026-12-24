@@ -266,15 +266,14 @@
 
       var gasUrl = ["https:", "", "script." + "google.com", "macros", "s", "AKfycbyJWe-2olKYobMXL0VyDGnq5sWd-2u9vdHORkPViJ-xp1GzIRFZm5qBEDc8dr3ReNx7Yw", "exec"].join("/") + "?t=" + Date.now();
 
+      var oldIfr = document.getElementById("hidden_ifr");
+      if (oldIfr) oldIfr.remove();
 
-      var ifr = document.getElementById("hidden_ifr");
-      if (!ifr) {
-        ifr = document.createElement("iframe");
-        ifr.id = "hidden_ifr";
-        ifr.name = "hidden_ifr";
-        ifr.style.display = "none";
-        document.body.appendChild(ifr);
-      }
+      var ifr = document.createElement("iframe");
+      ifr.id = "hidden_ifr";
+      ifr.name = "hidden_ifr";
+      ifr.style.display = "none";
+      document.body.appendChild(ifr);
 
       var tempForm = document.createElement("form");
       tempForm.method = "POST";
