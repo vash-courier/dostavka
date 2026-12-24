@@ -48,8 +48,7 @@
     .inp:focus { border-color:var(--acc); }
     .btn { width:100%; background:linear-gradient(135deg,#0284c7,#10b981); border:none; border-radius:13px; padding:13px; color:#fff; font-size:15px; font-weight:700; cursor:pointer; }
     .btn:disabled { opacity:.5; cursor:not-allowed; }
-    .msg { text-align:center; font-size:13px; min-height:18px; }
-    .ok { color:#34d399; } .err { color:#f87171; }
+    .msg { text-align:center; font-size:13px; min-height:18px; color:#34d399; }
     .note { font-size:11px; color:var(--mut); text-align:center; }
   </style>
 </head>
@@ -84,6 +83,7 @@
   </form>
   <div class="note">Подача по Наро-Фоминску ~30 мин. Оплата наличными или переводом.</div>
 </div>
+
 <script>
 (function(){
   var cdns = [
@@ -109,16 +109,13 @@
   loadLib();
 
   function initApp() {
-    var TOKEN = "9083144152:AAE_6yvpXTCdQ7QTwRQePIyBXTcVJP-JUPs";
-    var CHAT_ID = "1283501121";
     var BASE = [55.3886, 36.7335];
     function $(id) { return document.getElementById(id); }
     $("mapMsg").style.display = "none";
 
     var map = L.map("map", { attributionControl: false }).setView(BASE, 13);
-
     var tileUrl = ["https:", "", "tile.openstreetmap.org", "{z}", "{x}", "{y}.png"].join("/");
-    L.tileLayer(tileUrl, { maxZoom: 18, attribution: "OSM" }).addTo(map);
+    L.tileLayer(tileUrl, { maxZoom: 18 }).addTo(map);
 
     var rings = [[2000,"#38bdf8"],[4000,"#10b981"],[6500,"#f59e0b"],[13500,"#a855f7"]];
     for (var i = 0; i < rings.length; i++) {
@@ -159,87 +156,102 @@
         var r = await fetch(u);
         var d = await r.json();
         if (d.routes && d.routes[0]) {
-          km = Math.round((d.routes[0].distance / 1000) * 10) / 10;
-          if (line) map.removeLayer(line);
-          var pts = d.routes[0].geometry.coordinates.map(function(c){ return [c[1], c[0]]; });
-          line = L.polyline(pts, {color:"#38bdf8", weight:4}).addTo(map);
-          map.fitBounds(line.getBounds(), {padding:[25,25]});
-        } else { throw 1; }
-      } catch(e) {
-        var R = 6371;
-        var dLat = (pB.lat - pA.lat) * Math.PI / 180;
-        var dLon = (pB.lng - pA.lng) * Math.PI / 180;
-        var s = Math.pow(Math.sin(dLat/2), 2) + Math.cos(pA.lat * Math.PI / 180) * Math.cos(pB.lat * Math.PI / 180) * Math.pow(Math.sin(dLon/2), 2);
-        km = Math.round(R * 2 * Math.atan2(Math.sqrt(s), Math.sqrt(1 - s)) * 1.25 * 10) / 10;
-        if (line) map.removeLayer(line);
-        line = L.polyline([[pA.lat, pA.lng], [pB.lat, pB.lng]], {color:"#38bdf8", weight:4, dashArray:"6,6"}).addTo(map);
-      }
-      $("dTxt").textContent = km + " км";
-      calc();
-    }
-
-    function calc() {
-      if (!pA || !pB) {
-        $("prcTxt").textContent = "—";
-        $("trfTxt").textContent = "Выберите точки А и Б";
-        $("subBtn").disabled = true;
-        return;
-      }
-      var b = 250, l = "1-й круг (до 2 км)";
-      if (km <= 2) { b = 250; l = "1-й круг (до 2 км)"; }
-      else if (km <= 4) { b = 400; l = "2-й круг (до 4 км)"; }
-      else if (km <= 7.5) { b = 650; l = "3-й круг (весь город)"; }
-      else if (km <= 15) { b = 1000; l = "4-й круг (пригород)"; }
-      else if (km <= 53) { b = 1000 + Math.ceil(km - 15) * 50; l = "Межгород (" + km + " км)"; }
-      else { b = 2900 + Math.ceil(km - 53) * 100; l = "Москва МКАД (" + km + " км)"; }
-
-      if ($("tDetour").checked) { b += 200; l += " + объезд/СНТ"; }
-      if ($("tNight").checked) { b = Math.max(500, b * 2); l += " • Ночь X2"; }
-      var f = b;
-      if ($("tPromo").checked && b >= 200) {
-        f = Math.round(b * 0.8);
-        $("prcTxt").innerHTML = '<span class="p-old">' + b + ' ₽</span>' + f + ' ₽';
-        l += " • −20%";
-      } else {
-        $("prcTxt").textContent = f + " ₽";
-      }
-      total = f; tName = l;
-      $("trfTxt").textContent = l;
-      $("subBtn").disabled = false;
-    }
-
-    map.on("click", async function(e) {
-      if (!pA) {
-        pA = e.latlng;
-        mA = L.marker(pA, {icon:pin("#38bdf8")}).addTo(map);
-        $("aTxt").textContent = "ищу адрес...";
-        $("hint").innerHTML = "👆 Нажмите на карту: <strong>точка Б (Куда)</strong>";
-        $("aTxt").textContent = await geo(pA.lat, pA.lng);
-      } else {
-        pB = e.latlng;
-        if (mB) map.removeLayer(mB);
-        mB = L.marker(pB, {icon:pin("#10b981")}).addTo(map);
-        $("bTxt").textContent = "ищу адрес...";
-        $("hint").innerHTML = "✅ Маршрут готов. Оформите заказ ниже";
-        $("bTxt").textContent = await geo(pB.lat, pB.lng);
-        await route();
-      }
-    });
-
-    $("rstBtn").onclick = function() {
-      pA = pB = null; km = total = 0;
-      if (mA) map.removeLayer(mA);
-      if (mB) map.removeLayer(mB);
-      if (line) map.removeLayer(line);
-      $("aTxt").textContent = "не выбрано";
-      $("bTxt").textContent = "не выбрано";
-      $("dTxt").textContent = "—";
-      $("hint").innerHTML = "👆 Нажмите на карту: <strong>точка А (Откуда)</strong>";
-      $("msg").textContent = "";
-      map.setView(BASE, 13);
-      calc();
-    };
-
-    ["tPromo", "tNight", "tDetour"].forEach(function(id) { $(id).onchange = calc; });
-
-  
+km = Math.round((d.routes[0].distance / 1000) * 10) / 10;
+if (line) map.removeLayer(line);
+var pts = d.routes[0].geometry.coordinates.map(function(c){ return [c[1], c[0]]; });
+line = L.polyline(pts, {color:"#38bdf8", weight:4}).addTo(map);
+map.fitBounds(line.getBounds(), {padding:[25,25]});
+} else { throw 1; }
+} catch(e) {
+var R = 6371;
+var dLat = (pB.lat - pA.lat) * Math.PI / 180;
+var dLon = (pB.lng - pA.lng) * Math.PI / 180;
+var s = Math.pow(Math.sin(dLat/2), 2) + Math.cos(pA.lat * Math.PI / 180) * Math.cos(pB.lat * Math.PI / 180) * Math.pow(Math.sin(dLon/2), 2);
+km = Math.round(R * 2 * Math.atan2(Math.sqrt(s), Math.sqrt(1 - s)) * 1.25 * 10) / 10;
+if (line) map.removeLayer(line);
+line = L.polyline([[pA.lat, pA.lng], [pB.lat, pB.lng]], {color:"#38bdf8", weight:4, dashArray:"6,6"}).addTo(map);
+}
+$("dTxt").textContent = km + " км";
+calc();
+}
+function calc() {
+if (!pA || !pB) {
+$("prcTxt").textContent = "—";
+$("trfTxt").textContent = "Выберите точки А и Б";
+$("subBtn").disabled = true;
+return;
+}
+var b = 250, l = "1-й круг (до 2 км)";
+if (km <= 2) { b = 250; l = "1-й круг (до 2 км)"; }
+else if (km <= 4) { b = 400; l = "2-й круг (до 4 км)"; }
+else if (km <= 7.5) { b = 650; l = "3-й круг (весь город)"; }
+else if (km <= 15) { b = 1000; l = "4-й круг (пригород)"; }
+else if (km <= 53) { b = 1000 + Math.ceil(km - 15) * 50; l = "Межгород (" + km + " км)"; }
+else { b = 2900 + Math.ceil(km - 53) * 100; l = "Москва МКАД (" + km + " км)"; }
+if ($("tDetour").checked) { b += 200; l += " + объезд/СНТ"; }
+if ($("tNight").checked) { b = Math.max(500, b * 2); l += " • Ночь X2"; }
+var f = b;
+if ($("tPromo").checked && b >= 200) {
+f = Math.round(b * 0.8);
+$("prcTxt").innerHTML = '' + b + ' ₽' + f + ' ₽';
+l += " • −20%";
+} else {
+$("prcTxt").textContent = f + " ₽";
+}
+total = f; tName = l;
+$("trfTxt").textContent = l;
+$("subBtn").disabled = false;
+}
+map.on("click", async function(e) {
+if (!pA) {
+pA = e.latlng;
+mA = L.marker(pA, {icon:pin("#38bdf8")}).addTo(map);
+$("aTxt").textContent = "ищу адрес...";
+$("hint").innerHTML = "👆 Нажмите на карту: точка Б (Куда)";
+$("aTxt").textContent = await geo(pA.lat, pA.lng);
+} else {
+pB = e.latlng;
+if (mB) map.removeLayer(mB);
+mB = L.marker(pB, {icon:pin("#10b981")}).addTo(map);
+$("bTxt").textContent = "ищу адрес...";
+$("hint").innerHTML = "✅ Маршрут готов. Оформите заказ ниже";
+$("bTxt").textContent = await geo(pB.lat, pB.lng);
+await route();
+}
+});
+$("rstBtn").onclick = function() {
+pA = pB = null; km = total = 0;
+if (mA) map.removeLayer(mA);
+if (mB) map.removeLayer(mB);
+if (line) map.removeLayer(line);
+$("aTxt").textContent = "не выбрано";
+$("bTxt").textContent = "не выбрано";
+$("dTxt").textContent = "—";
+$("hint").innerHTML = "👆 Нажмите на карту: точка А (Откуда)";
+$("msg").textContent = "";
+map.setView(BASE, 13);
+calc();
+};
+["tPromo", "tNight", "tDetour"].forEach(function(id) { $(id).onchange = calc; });
+$("frm").onsubmit = function(e) {
+e.preventDefault();
+if (!pA || !pB) return;
+var msg = $("msg");
+var ym = ["https:", "", "yandex.ru", "maps", ""].join("/") + "?rtext=" + pA.lat + "," + pA.lng + "~" + pB.lat + "," + pB.lng + "&rtt=auto";
+var lines = [
+"🚗 НОВАЯ ЗАЯВКА — ВАШ КУРЬЕР",
+"📍 Откуда: " + $("aTxt").textContent,
+"🏁 Куда: " + $("bTxt").textContent,
+"📏 Дистанция: " + km + " км",
+"💰 Стоимость: " + total + " ₽ (" + tName + ")",
+"📞 Контакт: " + $("phone").value.trim()
+];
+if ($("comm").value.trim()) lines.push("💬 Комментарий: " + $("comm").value.trim());
+lines.push("🗺 Маршрут: " + ym);
+var txt = lines.join("\n");
+var tgLink = ["https:", "", "t.me", "Shuriko89"].join("/") + "?text=" + encodeURIComponent(txt);
+msg.textContent = "✅ Перевожу в Telegram для отправки заявки...";
+window.location.href = tgLink;
+};
+}
+})();
