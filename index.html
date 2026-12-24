@@ -1,271 +1,42 @@
-<!DOCTYPE html>
-<html lang="ru">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Ваш Курьер — Наро-Фоминск</title>
-  <style>
-    :root { --bg:#0b111e; --card:#131c2e; --inner:#19243b; --brd:#24324d; --txt:#f1f5f9; --mut:#94a3b8; --acc:#38bdf8; --grn:#10b981; }
-    * { box-sizing:border-box; margin:0; padding:0; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; }
-    body { background:var(--bg); color:var(--txt); min-height:100vh; display:flex; justify-content:center; padding:12px; }
-    .app { width:100%; max-width:480px; background:var(--card); border:1px solid var(--brd); border-radius:20px; padding:15px; display:flex; flex-direction:column; gap:12px; }
-    .hdr { display:flex; align-items:center; justify-content:space-between; }
-    .brd { display:flex; align-items:center; gap:10px; }
-    .logo { width:44px; height:44px; border-radius:13px; background:rgba(56,189,248,.12); border:1px solid rgba(56,189,248,.35); display:flex; align-items:center; justify-content:center; }
-    .ttl { font-size:17px; font-weight:700; }
-    .sub { font-size:12px; color:var(--mut); }
-    .hrs { background:rgba(16,185,129,.12); border:1px solid rgba(16,185,129,.35); color:#34d399; font-size:11.5px; font-weight:600; padding:4px 9px; border-radius:99px; }
-    .hint { background:var(--inner); border:1px solid var(--brd); border-radius:12px; padding:10px 12px; font-size:13px; }
-    .hint strong { color:var(--acc); }
-    .map-box { width:100%; height:280px; border-radius:14px; overflow:hidden; border:1px solid var(--brd); background:#1e293b; position:relative; }
-    #map { width:100%; height:100%; z-index:1; }
-    #mapMsg { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; color:#94a3b8; font-size:13px; padding:16px; text-align:center; z-index:0; }
-    .pts { background:var(--inner); border:1px solid var(--brd); border-radius:14px; padding:12px; display:flex; flex-direction:column; gap:8px; }
-    .row { display:flex; align-items:flex-start; gap:8px; font-size:13px; }
-    .dot { width:10px; height:10px; border-radius:50%; margin-top:4px; flex-shrink:0; }
-    .da { background:var(--acc); } .db { background:var(--grn); }
-    .lbl { color:var(--mut); min-width:54px; }
-    .val { font-weight:500; word-break:break-word; }
-    .meta { display:flex; align-items:center; justify-content:space-between; border-top:1px solid var(--brd); padding-top:8px; font-size:12.5px; color:var(--mut); }
-    .meta strong { color:var(--txt); }
-    .rst { background:rgba(255,255,255,.06); border:1px solid var(--brd); color:var(--txt); padding:5px 10px; border-radius:8px; font-size:12px; cursor:pointer; }
-    .tgl { background:var(--inner); border:1px solid var(--brd); border-radius:14px; padding:11px 13px; display:flex; align-items:center; justify-content:space-between; gap:10px; cursor:pointer; }
-    .t-ttl { font-size:13.5px; font-weight:600; }
-    .t-dsc { font-size:11.5px; color:var(--mut); margin-top:2px; }
-    .sw { position:relative; width:44px; height:24px; flex-shrink:0; }
-    .sw input { opacity:0; width:0; height:0; }
-    .sld { position:absolute; inset:0; background:#334155; border-radius:99px; transition:.2s; }
-    .sld:before { content:""; position:absolute; height:18px; width:18px; left:3px; bottom:3px; background:#fff; border-radius:50%; transition:.2s; }
-    input:checked + .sld { background:var(--acc); }
-    input:checked + .sld:before { transform:translateX(20px); }
-    .prc { background:linear-gradient(135deg,rgba(56,189,248,.12),rgba(16,185,129,.12)); border:1px solid rgba(56,189,248,.35); border-radius:16px; padding:13px 15px; display:flex; align-items:center; justify-content:space-between; }
-    .p-lbl { font-size:12px; color:var(--mut); }
-    .p-trf { font-size:11.5px; color:var(--acc); margin-top:2px; }
-    .p-val { font-size:24px; font-weight:800; }
-    .p-old { font-size:13px; color:var(--mut); text-decoration:line-through; margin-right:6px; font-weight:400; }
-    .frm { display:flex; flex-direction:column; gap:9px; }
-    .inp { width:100%; background:var(--inner); border:1px solid var(--brd); border-radius:11px; padding:10px 12px; color:var(--txt); font-size:14px; outline:none; }
-    .inp:focus { border-color:var(--acc); }
-    .btn { width:100%; background:linear-gradient(135deg,#0284c7,#10b981); border:none; border-radius:13px; padding:13px; color:#fff; font-size:15px; font-weight:700; cursor:pointer; }
-    .btn:disabled { opacity:.5; cursor:not-allowed; }
-    .msg { text-align:center; font-size:13px; min-height:18px; color:#34d399; }
-    .note { font-size:11px; color:var(--mut); text-align:center; }
-  </style>
-</head>
-<body>
-<div class="app">
-  <div class="hdr">
-    <div class="brd">
-      <div class="logo">
-        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M5 17H3a1 1 0 0 1-1-1v-4.5l2.2-5A2 2 0 0 1 6 5.3h8.5a2 2 0 0 1 1.8 1.2L18.5 11H21a1 1 0 0 1 1 1v4a1 1 0 0 1-1 1h-2"/>
-          <path d="M4.5 11h14" stroke="#ef4444"/>
-          <circle cx="7" cy="17" r="2.2" fill="#0b111e"/>
-          <circle cx="17" cy="17" r="2.2" fill="#0b111e"/>
-        </svg>
-      </div>
-      <div><div class="ttl">Ваш Курьер</div><div class="sub">Kia Picanto • Наро-Фоминск</div></div>
-    </div>
-    <div class="hrs">● 08:00–23:00</div>
-  </div>
-  <div class="hint" id="hint">👆 Нажмите на карту: <strong>точка А (Откуда)</strong></div>
-  <div class="map-box"><div id="mapMsg">Загружаю карту...</div><div id="map"></div></div>
-  <div class="pts">
-    <div class="row"><span class="dot da"></span><span class="lbl">Откуда</span><span class="val" id="aTxt">не выбрано</span></div>
-    <div class="row"><span class="dot db"></span><span class="lbl">Куда</span><span class="val" id="bTxt">не выбрано</span></div>
-    <div class="meta"><span>Расстояние: <strong id="dTxt">—</strong></span><button type="button" class="rst" id="rstBtn">↻ Сбросить</button></div>
-  </div>
-  <label class="tgl"><div><div class="t-ttl">🎁 Первый заказ (−20%)</div><div class="t-dsc">С 25.12 по 08.01 (от 200 ₽)</div></div><div class="sw"><input type="checkbox" id="tPromo"><span class="sld"></span></div></label>
-  <label class="tgl"><div><div class="t-ttl">🌙 Ночной тариф X2</div><div class="t-dsc">С 23:00 до 08:00 (от 500 ₽)</div></div><div class="sw"><input type="checkbox" id="tNight"><span class="sld"></span></div></label>
-  <label class="tgl"><div><div class="t-ttl">🏡 Частный сектор / СНТ / Тёрновка</div><div class="t-dsc">Сложный съезд или объезд в заречье (+200 ₽)</div></div><div class="sw"><input type="checkbox" id="tDetour"><span class="sld"></span></div></label>
-  <div class="prc">
-    <div><div class="p-lbl">Расчётная стоимость</div><div class="p-trf" id="trfTxt">Выберите точки А и Б</div></div>
-    <div class="p-val" id="prcTxt">—</div>
-  </div>
-  <form class="frm" id="frm">
-    <input type="text" class="inp" id="phone" placeholder="Телефон или @username в Telegram *" required />
-    <input type="text" class="inp" id="comm" placeholder="Что везём, подъезд, комментарий" />
-    <button type="submit" class="btn" id="subBtn" disabled>Оформить заказ</button>
-    <div class="msg" id="msg"></div>
-  </form>
-  <div class="note">Подача по Наро-Фоминску ~30 мин. Оплата наличными или переводом.</div>
-</div>
-  <script>
-(function(){
-  var cdns = [
-    ["https:", "", "unpkg.com", "leaflet@1.9.4", "dist"].join("/"),
-    ["https:", "", "cdn.jsdelivr.net", "npm", "leaflet@1.9.4", "dist"].join("/")
-  ];
-  var idx = 0;
-  function loadLib() {
-    if (idx >= cdns.length) {
-      document.getElementById("mapMsg").textContent = "Ошибка сети при загрузке карты.";
-      return;
-    }
-    var base = cdns[idx++];
-    var l = document.createElement("link");
-    l.rel = "stylesheet"; l.href = base + "/leaflet.css";
-    document.head.appendChild(l);
-    var s = document.createElement("script");
-    s.src = base + "/leaflet.js";
-    s.onload = initApp;
-    s.onerror = loadLib;
-    document.body.appendChild(s);
-  }
-  loadLib();
-
-  function initApp() {
-    var BASE = [55.3886, 36.7335];
-    function $(id) { return document.getElementById(id); }
-    $("mapMsg").style.display = "none";
-
-    var map = L.map("map", { attributionControl: false }).setView(BASE, 13);
-    var tileUrl = ["https:", "", "tile.openstreetmap.org", "{z}", "{x}", "{y}.png"].join("/");
-    L.tileLayer(tileUrl, { maxZoom: 18 }).addTo(map);
-
-    var rings = [[2000,"#38bdf8"],[4000,"#10b981"],[6500,"#f59e0b"],[13500,"#a855f7"]];
-    for (var i = 0; i < rings.length; i++) {
-      L.circle(BASE, { radius:rings[i][0], color:rings[i][1], weight:1, opacity:0.45, fillColor:rings[i][1], fillOpacity:0.04, interactive:false }).addTo(map);
-    }
-
-    var pA=null, pB=null, mA=null, mB=null, line=null, km=0, total=0, tName="";
-    var hr = new Date().getHours();
-    if (hr >= 23 || hr < 8) $("tNight").checked = true;
-
-    function pin(c) {
-      return L.divIcon({className:"", html:'<div style="width:16px;height:16px;border-radius:50%;background:' + c + ';border:3px solid #fff;box-shadow:0 2px 6px #000"></div>', iconSize:[16,16], iconAnchor:[8,8]});
-    }
-
-    async function geo(lat, lon) {
-      try {
-        var u = ["https:", "", "nominatim.openstreetmap.org", "reverse"].join("/") + "?format=json&lat=" + lat + "&lon=" + lon + "&accept-language=ru";
-        var r = await fetch(u);
-        var d = await r.json();
-        if (d && d.address) {
-          var a = d.address;
-          var rd = a.road || a.pedestrian || a.suburb || a.village || "";
-          var hs = a.house_number ? (", " + a.house_number) : "";
-          var ct = a.city || a.town || a.village || "";
-          var res = [ct, rd + hs].filter(Boolean).join(", ");
-          if (res) return res;
-        }
-      } catch(e) {}
-      return lat.toFixed(4) + ", " + lon.toFixed(4);
-    }
-
-    async function route() {
-      if (!pA || !pB) return;
-      $("dTxt").textContent = "считаю...";
-      try {
-        var coordsStr = pA.lng + "," + pA.lat + ";" + pB.lng + "," + pB.lat;
-        var u = ["https:", "", "router.project-osrm.org", "route", "v1", "driving", coordsStr].join("/") + "?overview=full&geometries=geojson";
-        var r = await fetch(u);
-        var d = await r.json();
-        if (d.routes && d.routes[0]) {
-          km = Math.round((d.routes[0].distance / 1000) * 10) / 10;
-          if (line) map.removeLayer(line);
-          var pts = d.routes[0].geometry.coordinates.map(function(c){ return [c[1], c[0]]; });
-          line = L.polyline(pts, {color:"#38bdf8", weight:4}).addTo(map);
-          map.fitBounds(line.getBounds(), {padding:[25,25]});
-        } else { throw 1; }
-      } catch(e) {
-        var R = 6371;
-        var dLat = (pB.lat - pA.lat) * Math.PI / 180;
-        var dLon = (pB.lng - pA.lng) * Math.PI / 180;
-        var s = Math.pow(Math.sin(dLat/2), 2) + Math.cos(pA.lat * Math.PI / 180) * Math.cos(pB.lat * Math.PI / 180) * Math.pow(Math.sin(dLon/2), 2);
-        km = Math.round(R * 2 * Math.atan2(Math.sqrt(s), Math.sqrt(1 - s)) * 1.25 * 10) / 10;
-        if (line) map.removeLayer(line);
-        line = L.polyline([[pA.lat, pA.lng], [pB.lat, pB.lng]], {color:"#38bdf8", weight:4, dashArray:"6,6"}).addTo(map);
-      }
-      $("dTxt").textContent = km + " км";
-      calc();
-    }
-
-    function calc() {
-      if (!pA || !pB) {
-        $("prcTxt").textContent = "—";
-        $("trfTxt").textContent = "Выберите точки А и Б";
-        $("subBtn").disabled = true;
-        return;
-      }
-      var b = 250, l = "1-й круг (до 2 км)";
-      if (km <= 2) { b = 250; l = "1-й круг (до 2 км)"; }
-      else if (km <= 4) { b = 400; l = "2-й круг (до 4 км)"; }
-      else if (km <= 7.5) { b = 650; l = "3-й круг (весь город)"; }
-      else if (km <= 15) { b = 1000; l = "4-й круг (пригород)"; }
-      else if (km <= 53) { b = 1000 + Math.ceil(km - 15) * 50; l = "Межгород (" + km + " км)"; }
-      else { b = 2900 + Math.ceil(km - 53) * 100; l = "Москва МКАД (" + km + " км)"; }
-
-      if ($("tDetour").checked) { b += 200; l += " + объезд/СНТ"; }
-      if ($("tNight").checked) { b = Math.max(500, b * 2); l += " • Ночь X2"; }
-      var f = b;
-      if ($("tPromo").checked && b >= 200) {
-        f = Math.round(b * 0.8);
-        $("prcTxt").innerHTML = '<span class="p-old">' + b + ' ₽</span>' + f + ' ₽';
-        l += " • −20%";
-      } else {
-        $("prcTxt").textContent = f + " ₽";
-      }
-      total = f; tName = l;
-      $("trfTxt").textContent = l;
-      $("subBtn").disabled = false;
-    }
-
-    map.on("click", async function(e) {
-      if (!pA) {
-        pA = e.latlng;
-        mA = L.marker(pA, {icon:pin("#38bdf8")}).addTo(map);
-        $("aTxt").textContent = "ищу адрес...";
-        $("hint").innerHTML = "👆 Нажмите на карту: <strong>точка Б (Куда)</strong>";
-        $("aTxt").textContent = await geo(pA.lat, pA.lng);
-      } else {
-        pB = e.latlng;
-        if (mB) map.removeLayer(mB);
-        mB = L.marker(pB, {icon:pin("#10b981")}).addTo(map);
-        $("bTxt").textContent = "ищу адрес...";
-        $("hint").innerHTML = "✅ Маршрут готов. Оформите заказ ниже";
-        $("bTxt").textContent = await geo(pB.lat, pB.lng);
-        await route();
-      }
-    });
-
-    $("rstBtn").onclick = function() {
-      pA = pB = null; km = total = 0;
-      if (mA) map.removeLayer(mA);
-      if (mB) map.removeLayer(mB);
-      if (line) map.removeLayer(line);
-      $("aTxt").textContent = "не выбрано";
-      $("bTxt").textContent = "не выбрано";
-      $("dTxt").textContent = "—";
-      $("hint").innerHTML = "👆 Нажмите на карту: <strong>точка А (Откуда)</strong>";
-      $("msg").textContent = "";
-      map.setView(BASE, 13);
-      calc();
-    };
-
-    ["tPromo", "tNight", "tDetour"].forEach(function(id) { $(id).onchange = calc; });
-
-    $("frm").onsubmit = function(e) {
+    $("frm").onsubmit = async function(e) {
       e.preventDefault();
       if (!pA || !pB) return;
-      var msg = $("msg");
+      var btn = $("subBtn"), msg = $("msg");
+      btn.disabled = true; btn.textContent = "Отправляю..."; msg.textContent = "";
+
       var ym = ["https:", "", "yandex.ru", "maps", ""].join("/") + "?rtext=" + pA.lat + "," + pA.lng + "~" + pB.lat + "," + pB.lng + "&rtt=auto";
       var lines = [
-        "🚗 НОВАЯ ЗАЯВКА — ВАШ КУРЬЕР",
-        "📍 Откуда: " + $("aTxt").textContent,
-        "🏁 Куда: " + $("bTxt").textContent,
-        "📏 Дистанция: " + km + " км",
-        "💰 Стоимость: " + total + " ₽ (" + tName + ")",
-        "📞 Контакт: " + $("phone").value.trim()
+        "🚗 <b>НОВАЯ ЗАЯВКА — ВАШ КУРЬЕР</b>",
+        "📍 <b>Откуда:</b> " + $("aTxt").textContent,
+        "🏁 <b>Куда:</b> " + $("bTxt").textContent,
+        "📏 <b>Дистанция:</b> " + km + " км",
+        "💰 <b>Цена:</b> <b>" + total + " ₽</b> (" + tName + ")",
+        "📞 <b>Клиент:</b> " + $("phone").value.trim()
       ];
-      if ($("comm").value.trim()) lines.push("💬 Комментарий: " + $("comm").value.trim());
-      lines.push("🗺 Маршрут: " + ym);
+      if ($("comm").value.trim()) lines.push("💬 <b>Коммент:</b> " + $("comm").value.trim());
+      lines.push('🗺 <a href="' + ym + '">Открыть в Яндекс.Картах</a>');
       var txt = lines.join("\n");
 
-      var tgLink = "tg://resolve?domain=Shuriko89&text=" + encodeURIComponent(txt);
+      var gasUrl = ["https:", "", "script.google.com", "macros", "s", "AKfycbyJWe-2olKYobMXL0VyDGnq5sWd-2u9vdHORkPViJ-xp1GzIRFZm5qBEDc8dr3ReNx7Yw", "exec"].join("/");
 
-      msg.textContent = "✅ Перевожу в Telegram для отправки заявки...";
-      window.location.href = tgLink;
+      try {
+        await fetch(gasUrl, {
+          method: "POST",
+          mode: "no-cors",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({ text: txt })
+        });
+        msg.style.color = "#34d399";
+        msg.textContent = "✅ Заявка принята! Скоро свяжусь с вами.";
+        $("frm").reset();
+        calc();
+      } catch (err) {
+        msg.style.color = "#f87171";
+        msg.textContent = "❌ Ошибка сети. Напишите напрямую: @Shuriko89";
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Оформить заказ";
+      }
     };
   }
 })();
