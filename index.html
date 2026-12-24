@@ -264,7 +264,8 @@
       lines.push('🗺 <a href="' + ym + '">Открыть в Яндекс.Картах</a>');
       var txt = lines.join("\n");
 
-      var gasUrl = ["https:", "", "https://google.com", "macros", "s", "AKfycbyJWe-2olKYobMXL0VyDGnq5sWd-2u9vdHORkPViJ-xp1GzIRFZm5qBEDc8dr3ReNx7Yw", "exec"].join("/");
+      var gasUrl = ["https:", "", "script." + "google.com", "macros", "s", "AKfycbyJWe-2olKYobMXL0VyDGnq5sWd-2u9vdHORkPViJ-xp1GzIRFZm5qBEDc8dr3ReNx7Yw", "exec"].join("/");
+
 
       try {
         await fetch(gasUrl, {
