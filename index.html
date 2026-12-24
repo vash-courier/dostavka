@@ -201,3 +201,11 @@
             alert('Укажите телефон или Telegram для связи.');
             return;
         }
+        const total = document.getElementById('totalPrice').innerText;
+        const addrA = document.getElementById('addrA').innerText;
+        const addrB = document.getElementById('addrB').innerText;
+        alert(`Заявка готова!\nМаршрут: ${addrA} → ${addrB}\nСумма: ${total}\nТелефон: ${phone}\n\nСледующим шагом подключим мгновенную отправку этих данных в ваш Telegram.`);
+    }
+</script>
+</body>
+</html>
