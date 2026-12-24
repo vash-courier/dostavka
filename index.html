@@ -46,14 +46,14 @@ input[type="tel"] { width: 100%; padding: 11px; margin-top: 10px; border-radius:
 <button class="btn-go" onclick="snd()">Оформить заказ</button>
 </div>
 <script>
-const h = 'https:/' + '/';
+const p1 = 'https:/' + '/https://cloudflare.com';
 const css = document.createElement('link');
 css.rel = 'stylesheet';
-css.href = h + 'https://cloudflare.com';
+css.href = p1 + 'leaflet.min.css';
 document.head.appendChild(css);
 
 const scr = document.createElement('script');
-scr.src = h + 'https://cloudflare.com';
+scr.src = p1 + 'leaflet.min.js';
 scr.onload = initMap;
 document.body.appendChild(scr);
 
@@ -62,7 +62,7 @@ let map, pA = null, pB = null, mA = null, mB = null, line = null, km = 0;
 function initMap() {
   const base = [55.3985, 36.7165];
   map = L.map('map').setView([55.388, 36.73], 12);
-  L.tileLayer(h + 'tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '© OSM' }).addTo(map);
+  L.tileLayer('https:/' + '/tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '© OSM' }).addTo(map);
   [[12000,'#64748b'],[5000,'#0ea5e9'],[4000,'#38bdf8'],[2000,'#22c55e']].forEach(z =>
     L.circle(base, { radius: z[0], color: z[1], weight: 1.5, fillOpacity: 0.05, interactive: false }).addTo(map)
   );
@@ -82,7 +82,7 @@ function initMap() {
 
 async function addr(lat, lng) {
   try {
-    const r = await fetch(h + 'nominatim.openstreetmap.org/reverse?format=json&lat=' + lat + '&lon=' + lng + '&accept-language=ru');
+    const r = await fetch('https:/' + '/nominatim.openstreetmap.org/reverse?format=json&lat=' + lat + '&lon=' + lng + '&accept-language=ru');
     const d = await r.json();
     const a = d.address || {};
     const s = (a.road || a.suburb || a.village || '') + (a.house_number ? ', ' + a.house_number : '');
@@ -93,7 +93,7 @@ async function addr(lat, lng) {
 async function route() {
   document.getElementById('dist').innerText = 'считаю...';
   try {
-    const r = await fetch(h + 'router.project-osrm.org/route/v1/driving/' + pA.lng + ',' + pA.lat + ';' + pB.lng + ',' + pB.lat + '?overview=full&geometries=geojson');
+    const r = await fetch('https:/' + '/router.project-osrm.org/route/v1/driving/' + pA.lng + ',' + pA.lat + ';' + pB.lng + ',' + pB.lat + '?overview=full&geometries=geojson');
     const d = await r.json();
     km = d.routes[0].distance / 1000;
     document.getElementById('dist').innerText = km.toFixed(1) + ' км';
@@ -137,3 +137,4 @@ function snd() {
 </script>
 </body>
 </html>
+
