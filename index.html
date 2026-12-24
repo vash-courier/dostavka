@@ -1,211 +1,127 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Ваш Курьер — Наро-Фоминск</title>
-    <link rel="stylesheet" href="https://unpkg.com" />
-    <style>
-        * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-        body { margin: 0; padding: 14px; background: #0f172a; color: #f8fafc; }
-        .card { max-width: 500px; margin: 0 auto; background: #1e293b; border-radius: 16px; padding: 18px; box-shadow: 0 4px 20px rgba(0,0,0,0.4); }
-        h1 { font-size: 21px; margin: 0 0 4px; color: #38bdf8; }
-        .sub { font-size: 13px; color: #94a3b8; margin-bottom: 12px; }
-        .hint { background: #0f172a; border-left: 3px solid #38bdf8; padding: 10px 12px; border-radius: 8px; font-size: 13px; margin-bottom: 10px; color: #e2e8f0; }
-        #map { height: 320px; width: 100%; border-radius: 12px; border: 1px solid #334155; z-index: 1; }
-        .route-info { margin-top: 10px; background: #0f172a; padding: 10px 12px; border-radius: 10px; font-size: 13px; line-height: 1.5; border: 1px solid #334155; }
-        .route-info b { color: #38bdf8; }
-        .reset-btn { background: #334155; color: #f8fafc; border: none; padding: 8px 12px; border-radius: 8px; font-size: 12px; cursor: pointer; margin-top: 8px; width: 100%; }
-        .check { display: flex; align-items: center; gap: 10px; margin-top: 10px; background: #0f172a; padding: 10px 12px; border-radius: 10px; font-size: 13px; cursor: pointer; }
-        .check input { width: 18px; height: 18px; margin: 0; accent-color: #38bdf8; }
-        .price-box { margin-top: 14px; padding: 14px; background: #0f172a; border: 1px solid #38bdf8; border-radius: 12px; text-align: center; }
-        .price { font-size: 28px; font-weight: 800; color: #38bdf8; }
-        .price-note { font-size: 12px; color: #94a3b8; margin-top: 4px; }
-        label { display: block; font-size: 13px; font-weight: 600; margin: 12px 0 6px; color: #e2e8f0; }
-        input[type="tel"] { width: 100%; padding: 12px; border-radius: 10px; border: 1px solid #334155; background: #0f172a; color: #f8fafc; font-size: 15px; }
-        .submit-btn { width: 100%; margin-top: 14px; padding: 14px; border: none; border-radius: 12px; background: #22c55e; color: #0f172a; font-size: 16px; font-weight: 700; cursor: pointer; }
-        .submit-btn:hover { background: #16a34a; }
-    </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ваш Курьер — Наро-Фоминск</title>
+<link rel="stylesheet" href="https://cloudflare.com" />
+<style>
+* { box-sizing: border-box; font-family: system-ui, sans-serif; }
+body { margin: 0; padding: 12px; background: #0f172a; color: #f8fafc; }
+.card { max-width: 480px; margin: 0 auto; background: #1e293b; border-radius: 16px; padding: 16px; }
+h1 { font-size: 20px; margin: 0 0 4px; color: #38bdf8; }
+.sub { font-size: 13px; color: #94a3b8; margin-bottom: 10px; }
+.hint { background: #0f172a; border-left: 3px solid #38bdf8; padding: 8px 10px; border-radius: 8px; font-size: 13px; margin-bottom: 10px; }
+#map { height: 300px; width: 100%; border-radius: 12px; background: #334155; z-index: 1; }
+.info { margin-top: 10px; background: #0f172a; padding: 10px; border-radius: 10px; font-size: 13px; line-height: 1.5; }
+.btn-reset { background: #334155; color: #fff; border: none; padding: 8px; border-radius: 8px; width: 100%; margin-top: 6px; cursor: pointer; }
+.chk { display: flex; align-items: center; gap: 8px; margin-top: 8px; background: #0f172a; padding: 9px 10px; border-radius: 10px; font-size: 13px; cursor: pointer; }
+.chk input { width: 17px; height: 17px; accent-color: #38bdf8; }
+.pbox { margin-top: 12px; padding: 12px; background: #0f172a; border: 1px solid #38bdf8; border-radius: 12px; text-align: center; }
+.price { font-size: 26px; font-weight: 800; color: #38bdf8; }
+.note { font-size: 12px; color: #94a3b8; margin-top: 2px; }
+input[type="tel"] { width: 100%; padding: 11px; margin-top: 10px; border-radius: 10px; border: 1px solid #334155; background: #0f172a; color: #fff; font-size: 15px; }
+.btn-go { width: 100%; margin-top: 12px; padding: 14px; border: none; border-radius: 12px; background: #22c55e; color: #0f172a; font-size: 16px; font-weight: 700; cursor: pointer; }
+</style>
 </head>
 <body>
-
 <div class="card">
-    <h1>🚗 Ваш Курьер</h1>
-    <div class="sub">Личный автокурьер по Наро-Фоминску и району (08:00–23:00)</div>
-
-    <div class="hint" id="stepHint">👆 Нажмите на карту, чтобы выбрать точку <b>А (Откуда забрать)</b></div>
-    <div id="map"></div>
-
-    <div class="route-info" id="routeInfo">
-        <div>📍 <b>Откуда:</b> <span id="addrA">не выбрано</span></div>
-        <div>🏁 <b>Куда:</b> <span id="addrB">не выбрано</span></div>
-        <div>🛣 <b>Расстояние по дороге:</b> <span id="distText">—</span></div>
-        <button type="button" class="reset-btn" onclick="resetPoints()">🔄 Сбросить точки на карте</button>
-    </div>
-
-    <label class="check">
-        <input type="checkbox" id="promo" onchange="calculate()">
-        <span>🎁 Первый заказ (скидка −20%, с 25.12 по 08.01)</span>
-    </label>
-
-    <label class="check">
-        <input type="checkbox" id="night" onchange="calculate()">
-        <span>🌙 Ночной тариф (с 23:00 до 08:00 — X2, от 500 ₽)</span>
-    </label>
-
-    <label class="check">
-        <input type="checkbox" id="hard" onchange="calculate()">
-        <span>🌲 Заречная часть (Тёрновка) или сложный съезд в СНТ (+200 ₽)</span>
-    </label>
-
-    <div class="price-box">
-        <div class="price" id="totalPrice">250 ₽</div>
-        <div class="price-note" id="priceNote">1-й круг (до 2 км) — минимальный тариф</div>
-    </div>
-
-    <label for="phone">Ваш телефон или @Telegram для связи:</label>
-    <input type="tel" id="phone" placeholder="+7 (999) 000-00-00">
-
-    <button type="button" class="submit-btn" onclick="sendOrder()">Оформить заказ</button>
+<h1>🚗 Ваш Курьер</h1>
+<div class="sub">Личный автокурьер по Наро-Фоминску (08:00–23:00)</div>
+<div class="hint" id="hint">👆 Нажмите на карту: точка <b>А (Откуда)</b></div>
+<div id="map"></div>
+<div class="info">
+<div>📍 <b>Откуда:</b> <span id="aA">—</span></div>
+<div>🏁 <b>Куда:</b> <span id="aB">—</span></div>
+<div>🛣 <b>По дороге:</b> <span id="dist">—</span></div>
+<button class="btn-reset" onclick="rst()">🔄 Сбросить точки</button>
 </div>
-
-<script src="https://unpkg.com"></script>
+<label class="chk"><input type="checkbox" id="promo" onchange="calc()"><span>🎁 Первый заказ (−20%, с 25.12 по 08.01)</span></label>
+<label class="chk"><input type="checkbox" id="night" onchange="calc()"><span>🌙 Ночь (23:00–08:00 — X2, от 500 ₽)</span></label>
+<label class="chk"><input type="checkbox" id="hard" onchange="calc()"><span>🌲 Тёрновка или сложный СНТ (+200 ₽)</span></label>
+<div class="pbox">
+<div class="price" id="tot">250 ₽</div>
+<div class="note" id="note">1-й круг (до 2 км)</div>
+</div>
+<input type="tel" id="ph" placeholder="Ваш телефон или @Telegram">
+<button class="btn-go" onclick="snd()">Оформить заказ</button>
+</div>
+<script src="https://cloudflare.com"></script>
 <script>
-    const baseCoords = [55.3985, 36.7165];
-    const map = L.map('map').setView([55.3880, 36.7300], 12);
+const base = [55.3985, 36.7165];
+const map = L.map('map').setView([55.388, 36.73], 12);
+L.tileLayer('https://openstreetmap.org{z}/{x}/{y}.png', { attribution: '© OSM' }).addTo(map);
+[[12000,'#64748b'],[5000,'#0ea5e9'],[4000,'#38bdf8'],[2000,'#22c55e']].forEach(z =>
+  L.circle(base, { radius: z[0], color: z[1], weight: 1.5, fillOpacity: 0.05, interactive: false }).addTo(map)
+);
+let pA = null, pB = null, mA = null, mB = null, line = null, km = 0;
 
-    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-        attribution: '© OpenStreetMap'
-    }).addTo(map);
+async function addr(lat, lng) {
+  try {
+    const r = await fetch(`https://openstreetmap.org{lat}&lon=${lng}&accept-language=ru`);
+    const d = await r.json();
+    const a = d.address || {};
+    const s = (a.road || a.suburb || a.village || '') + (a.house_number ? ', ' + a.house_number : '');
+    return s || d.display_name.split(',').slice(0,2).join(',');
+  } catch(e) { return lat.toFixed(4) + ', ' + lng.toFixed(4); }
+}
 
-    const zones = [
-        { r: 12000, color: '#64748b' },
-        { r: 5000,  color: '#0ea5e9' },
-        { r: 4000,  color: '#38bdf8' },
-        { r: 2000,  color: '#22c55e' }
-    ];
-    zones.forEach(z => {
-        L.circle(baseCoords, {
-            radius: z.r,
-            color: z.color,
-            weight: 1.5,
-            fillOpacity: 0.04,
-            interactive: false
-        }).addTo(map);
-    });
+async function route() {
+  document.getElementById('dist').innerText = 'считаю...';
+  try {
+    const r = await fetch(`https://project-osrm.org{pA.lng},${pA.lat};${pB.lng},${pB.lat}?overview=full&geometries=geojson`);
+    const d = await r.json();
+    km = d.routes[0].distance / 1000;
+    document.getElementById('dist').innerText = km.toFixed(1) + ' км';
+    if (line) map.removeLayer(line);
+    line = L.geoJSON(d.routes[0].geometry, { style: { color: '#22c55e', weight: 5 } }).addTo(map);
+    map.fitBounds(line.getBounds(), { padding: [25, 25] });
+  } catch(e) {
+    km = (map.distance(pA, pB) / 1000) * 1.3;
+    document.getElementById('dist').innerText = '~' + km.toFixed(1) + ' км';
+  }
+  calc();
+}
 
-    let pointA = null, pointB = null;
-    let markerA = null, markerB = null, routeLine = null;
-    let currentDistKm = 0;
+map.on('click', async e => {
+  if (!pA) {
+    pA = e.latlng; mA = L.marker(pA).addTo(map);
+    document.getElementById('hint').innerHTML = '👆 Теперь нажмите на карту: точка <b>Б (Куда)</b>';
+    document.getElementById('aA').innerText = await addr(pA.lat, pA.lng);
+  } else if (!pB) {
+    pB = e.latlng; mB = L.marker(pB).addTo(map);
+    document.getElementById('hint').innerHTML = '✅ Готово! Введите контакт и нажмите «Оформить заказ»';
+    document.getElementById('aB').innerText = await addr(pB.lat, pB.lng);
+    await route();
+  }
+});
 
-    async function getAddress(lat, lng) {
-        try {
-            const res = await fetch(`https://openstreetmap.org{lat}&lon=${lng}&accept-language=ru`);
-            const data = await res.json();
-            if (data && data.address) {
-                const road = data.address.road || data.address.pedestrian || data.address.suburb || data.address.village || '';
-                const house = data.address.house_number ? ', ' + data.address.house_number : '';
-                const city = data.address.city || data.address.town || data.address.village || '';
-                const full = (road + house).trim();
-                return full ? `${city ? city + ', ' : ''}${full}` : data.display_name.split(',').slice(0, 2).join(',');
-            }
-        } catch (e) {}
-        return `${lat.toFixed(4)}, ${lng.toFixed(4)}`;
-    }
+function rst() {
+  if (mA) map.removeLayer(mA); if (mB) map.removeLayer(mB); if (line) map.removeLayer(line);
+  pA = pB = null; km = 0;
+  document.getElementById('aA').innerText = document.getElementById('aB').innerText = document.getElementById('dist').innerText = '—';
+  document.getElementById('hint').innerHTML = '👆 Нажмите на карту: точка <b>А (Откуда)</b>';
+  calc();
+}
 
-    async function buildRoute() {
-        if (!pointA || !pointB) return;
-        document.getElementById('distText').innerText = 'считаю маршрут...';
-        try {
-            const url = `https://project-osrm.org{pointA.lng},${pointA.lat};${pointB.lng},${pointB.lat}?overview=full&geometries=geojson`;
-            const res = await fetch(url);
-            const data = await res.json();
-            if (data.routes && data.routes.length > 0) {
-                const route = data.routes[0];
-                currentDistKm = route.distance / 1000;
-                document.getElementById('distText').innerText = currentDistKm.toFixed(1) + ' км';
+function calc() {
+  let p = 250, z = '1-й круг (до 2 км)';
+  if (km > 7.5) { p = 1000; z = '4-й круг (пригород)'; }
+  else if (km > 4) { p = 650; z = '3-й круг (город)'; }
+  else if (km > 2) { p = 400; z = '2-й круг (до 4 км)'; }
+  if (document.getElementById('night').checked) p *= 2;
+  if (document.getElementById('hard').checked) p += 200;
+  if (document.getElementById('promo').checked) p = Math.round(p * 0.8);
+  document.getElementById('tot').innerText = p + ' ₽';
+  document.getElementById('note').innerText = z + (km > 0 ? ` • ${km.toFixed(1)} км` : '');
+}
 
-                if (routeLine) map.removeLayer(routeLine);
-                routeLine = L.geoJSON(route.geometry, {
-                    style: { color: '#22c55e', weight: 5, opacity: 0.85 }
-                }).addTo(map);
-                map.fitBounds(routeLine.getBounds(), { padding: [30, 30] });
-            }
-        } catch (e) {
-            currentDistKm = (map.distance(pointA, pointB) / 1000) * 1.3;
-            document.getElementById('distText').innerText = '~' + currentDistKm.toFixed(1) + ' км';
-        }
-        calculate();
-    }
-
-    map.on('click', async function(e) {
-        if (!pointA) {
-            pointA = e.latlng;
-            markerA = L.marker(pointA).addTo(map).bindPopup('Точка А (Откуда)').openPopup();
-            document.getElementById('addrA').innerText = 'определяю адрес...';
-            document.getElementById('stepHint').innerHTML = '👆 Теперь нажмите на карту, чтобы выбрать точку <b>Б (Куда доставить)</b>';
-            document.getElementById('addrA').innerText = await getAddress(pointA.lat, pointA.lng);
-        } else if (!pointB) {
-            pointB = e.latlng;
-            markerB = L.marker(pointB).addTo(map).bindPopup('Точка Б (Куда)').openPopup();
-            document.getElementById('addrB').innerText = 'определяю адрес...';
-            document.getElementById('stepHint').innerHTML = '✅ Маршрут построен! Введите телефон и нажмите «Оформить заказ»';
-            document.getElementById('addrB').innerText = await getAddress(pointB.lat, pointB.lng);
-            await buildRoute();
-        }
-    });
-
-    function resetPoints() {
-        if (markerA) map.removeLayer(markerA);
-        if (markerB) map.removeLayer(markerB);
-        if (routeLine) map.removeLayer(routeLine);
-        pointA = null; pointB = null; currentDistKm = 0;
-        document.getElementById('addrA').innerText = 'не выбрано';
-        document.getElementById('addrB').innerText = 'не выбрано';
-        document.getElementById('distText').innerText = '—';
-        document.getElementById('stepHint').innerHTML = '👆 Нажмите на карту, чтобы выбрать точку <b>А (Откуда забрать)</b>';
-        calculate();
-    }
-
-    function calculate() {
-        let basePrice = 250;
-        let zoneName = '1-й круг (до 2 км)';
-
-        if (currentDistKm > 7.5) {
-            basePrice = 1000;
-            zoneName = '4-й круг (пригород до 12 км)';
-        } else if (currentDistKm > 4.0) {
-            basePrice = 650;
-            zoneName = '3-й круг (весь город)';
-        } else if (currentDistKm > 2.0) {
-            basePrice = 400;
-            zoneName = '2-й круг (до 4 км)';
-        }
-
-        let total = basePrice;
-        if (document.getElementById('night').checked) total *= 2;
-        if (document.getElementById('hard').checked) total += 200;
-        if (document.getElementById('promo').checked) total = Math.round(total * 0.8);
-
-        document.getElementById('totalPrice').innerText = total + ' ₽';
-        document.getElementById('priceNote').innerText = zoneName + (currentDistKm > 0 ? ` • ${currentDistKm.toFixed(1)} км` : '');
-    }
-
-    function sendOrder() {
-        const phone = document.getElementById('phone').value.trim();
-        if (!pointA || !pointB) {
-            alert('Пожалуйста, отметьте на карте точки Откуда (А) и Куда (Б).');
-            return;
-        }
-        if (!phone) {
-            alert('Укажите телефон или Telegram для связи.');
-            return;
-        }
-        const total = document.getElementById('totalPrice').innerText;
-        const addrA = document.getElementById('addrA').innerText;
-        const addrB = document.getElementById('addrB').innerText;
-        alert(`Заявка готова!\nМаршрут: ${addrA} → ${addrB}\nСумма: ${total}\nТелефон: ${phone}\n\nСледующим шагом подключим мгновенную отправку этих данных в ваш Telegram.`);
-    }
+function snd() {
+  const ph = document.getElementById('ph').value.trim();
+  if (!pA || !pB) return alert('Отметьте на карте точки А и Б');
+  if (!ph) return alert('Укажите телефон или Telegram');
+  alert(`Заказ: ${document.getElementById('aA').innerText} → ${document.getElementById('aB').innerText}\nСумма: ${document.getElementById('tot').innerText}\nКонтакт: ${ph}`);
+}
 </script>
 </body>
 </html>
