@@ -115,7 +115,8 @@
     function $(id) { return document.getElementById(id); }
     $("mapMsg").style.display = "none";
 
-    var map = L.map("map").setView(BASE, 13);
+    var map = L.map("map", { attributionControl: false }).setView(BASE, 13);
+
     var tileUrl = ["https:", "", "tile.openstreetmap.org", "{z}", "{x}", "{y}.png"].join("/");
     L.tileLayer(tileUrl, { maxZoom: 18, attribution: "OSM" }).addTo(map);
 
