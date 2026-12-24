@@ -242,48 +242,4 @@
 
     ["tPromo", "tNight", "tDetour"].forEach(function(id) { $(id).onchange = calc; });
 
-    $("frm").onsubmit = async function(e) {
-      e.preventDefault();
-      if (!pA || !pB) return;
-      var btn = $("subBtn"), msg = $("msg");
-      btn.disabled = true; btn.textContent = "Отправляю..."; msg.textContent = "";
-      var ym = ["https:", "", "yandex.ru", "maps", ""].join("/") + "?rtext=" + pA.lat + "," + pA.lng + "~" + pB.lat + "," + pB.lng + "&rtt=auto";
-      var lines = [
-        "🚗 <b>НОВАЯ ЗАЯВКА — ВАШ КУРЬЕР</b>",
-        "📍 <b>Откуда:</b> " + $("aTxt").textContent,
-        "🏁 <b>Куда:</b> " + $("bTxt").textContent,
-        "📏 <b>Дистанция:</b> " + km + " км",
-        "💰 <b>Цена:</b> <b>" + total + " ₽</b> (" + tName + ")",
-        "📞 <b>Клиент:</b> " + $("phone").value.trim()
-      ];
-      if ($("comm").value.trim()) lines.push("💬 <b>Коммент:</b> " + $("comm").value.trim());
-      lines.push('🗺 <a href="' + ym + '">Открыть в Яндекс.Картах</a>');
-      var txt = lines.join("\n");
-
-      try {
-        var tgUrl = ["https:", "", "api.telegram.org", "bot" + TOKEN, "sendMessage"].join("/");
-        var r = await fetch(tgUrl, {
-          method:"POST",
-          headers:{"Content-Type":"application/json"},
-          body:JSON.stringify({chat_id:CHAT_ID, text:txt, parse_mode:"HTML", disable_web_page_preview:true})
-        });
-        var d = await r.json();
-        if (d.ok) {
-          msg.className = "msg ok";
-          msg.textContent = "✅ Заявка отправлена! Скоро свяжусь с вами.";
-          $("frm").reset();
-          calc();
-        } else { throw 1; }
-      } catch(err) {
-        msg.className = "msg err";
-        msg.textContent = "❌ Ошибка отправки. Напишите напрямую: @Shuriko89";
-      } finally {
-        btn.disabled = false;
-        btn.textContent = "Оформить заказ";
-      }
-    };
-  }
-})();
-</script>
-</body>
-</html>
+  
