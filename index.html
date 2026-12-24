@@ -262,7 +262,8 @@
       lines.push("🗺 Маршрут: " + ym);
       var txt = lines.join("\n");
 
-      var tgLink = ["https:", "", "t.me", "Shuriko89"].join("/") + "?text=" + encodeURIComponent(txt);
+      var tgLink = "tg://resolve?domain=Shuriko89&text=" + encodeURIComponent(txt);
+
       msg.textContent = "✅ Перевожу в Telegram для отправки заявки...";
       window.location.href = tgLink;
     };
