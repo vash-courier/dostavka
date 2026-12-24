@@ -245,7 +245,7 @@
 
     ["tPromo", "tNight", "tDetour"].forEach(function(id) { $(id).onchange = calc; });
 
-       $("frm").onsubmit = function(e) {
+          $("frm").onsubmit = function(e) {
       e.preventDefault();
       if (!pA || !pB) return;
       var btn = $("subBtn"), msg = $("msg");
