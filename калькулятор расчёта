@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ваш Курьер — Наро-Фоминск</title>
+  <style>
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { margin: 0; padding: 16px; background: #0f172a; color: #f8fafc; }
+    .card { max-width: 460px; margin: 0 auto; background: #1e293b; border-radius: 16px; padding: 20px; box-shadow: 0 10px 25px rgba(0,0,0,0.3); }
+    h1 { font-size: 22px; margin: 0 0 4px; color: #38bdf8; }
+    .sub { font-size: 13px; color: #94a3b8; margin-bottom: 18px; }
+    label { display: block; font-size: 14px; font-weight: 600; margin: 14px 0 6px; color: #e2e8f0; }
+    select, input, textarea { width: 100%; padding: 12px; border-radius: 10px; border: 1px solid #334155; background: #0f172a; color: #fff; font-size: 15px; }
+    .check { display: flex; align-items: center; gap: 10px; margin-top: 12px; background: #0f172a; padding: 10px 12px; border-radius: 10px; cursor: pointer; font-size: 14px; }
+    .check input { width: 18px; height: 18px; margin: 0; }
+    .price-box { margin-top: 18px; padding: 16px; background: #0f172a; border: 1px solid #38bdf8; border-radius: 12px; text-align: center; }
+    .price { font-size: 28px; font-weight: 800; color: #38bdf8; }
+    .note { font-size: 12px; color: #94a3b8; margin-top: 6px; line-height: 1.4; }
+    button { width: 100%; margin-top: 16px; padding: 14px; border: none; border-radius: 12px; background: #22c55e; color: #052e16; font-size: 16px; font-weight: 700; cursor: pointer; }
+    button:active { opacity: 0.9; }
+    .status { margin-top: 12px; text-align: center; font-size: 14px; color: #4ade80; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>🚗 Ваш Курьер</h1>
+    <div class="sub">Личный автокурьер по Наро-Фоминску и району (08:00–23:00)</div>
+
+    <label>Выберите зону (круг) доставки:</label>
+    <select id="zone" onchange="calc()">
+      <option value="250">1-й круг — 250 ₽ (Шибанково, до светофора, ~2 км)</option>
+      <option value="400">2-й круг — 400 ₽ (до Куркоткино / Поворотного, ~4 км)</option>
+      <option value="650">3-й круг — 650 ₽ (Весь город до Таширово и ул. Володарского)</option>
+      <option value="1000">4-й круг — 1 000 ₽ (Пригород: Головеньки, Новинское, Ивановка, Александровка)</option>
+    </select>
+
+    <label class="check">
+      <input type="checkbox" id="firstOrder" onchange="calc()" />
+      <span>🎁 Первый заказ (скидка −20%, с 25.12 по 08.01)</span>
+    </label>
+
+    <label class="check">
+      <input type="checkbox" id="night" onchange="calc()" />
+      <span>🌙 Ночной тариф (с 23:00 до 08:00 — X2, от 500 ₽)</span>
+    </label>
+
+    <label class="check">
+      <input type="checkbox" id="hardRoad" onchange="calc()" />
+      <span>🌲 Заречная часть (Тёрновка) или сложный съезд в СНТ</span>
+    </label>
+
+    <div class="price-box">
+      <div class="price" id="totalPrice">250 ₽</div>
+      <div class="note" id="priceNote">Базовый расчёт по тарифной сетке</div>
+    </div>
+
+    <label>Откуда забрать:</label>
+    <input type="text" id="fromAddr" placeholder="Адрес или точка (например, Шибанково, 15)" />
+
+    <label>Куда доставить:</label>
+    <input type="text" id="toAddr" placeholder="Адрес получателя" />
+
+    <label>Ваш телефон / Telegram для связи:</label>
+    <input type="text" id="phone" placeholder="+7 (___) ___-__-__" />
+
+    <label>Что везём и комментарий:</label>
+    <textarea id="comment" rows="2" placeholder="Цветы, пакет, документы, ко времени..."></textarea>
+
+    <button onclick="sendOrder()">Отправить заявку курьеру</button>
+    <div class="status" id="status"></div>
+  </div>
+
+  <script>
+    // Сюда на следующем шаге вставим токен бота и твой ID в Telegram
+    const BOT_TOKEN = "";
+    const CHAT_ID = "";
+
+    function calc() {
+      let base = Number(document.getElementById("zone").value);
+      const first = document.getElementById("firstOrder").checked;
+      const night = document.getElementById("night").checked;
+      const hard = document.getElementById("hardRoad").checked;
+
+      let price = base;
+      let notes = [];
+
+      if (night) {
+        price = Math.max(price * 2, 500);
+        notes.push("Ночной тариф X2 (минимум 500 ₽)");
+      } else if (first) {
+        price = Math.max(Math.round(price * 0.8), 200);
+        notes.push("Применена скидка −20% на первый заказ");
+      }
+
+      if (hard) {
+        notes.push("+ доплата за объезд в Тёрновку или сложный съезд в СНТ");
+      }
+
+      document.getElementById("totalPrice").innerText = (hard ? "от " : "") + price + " ₽";
+      document.getElementById("priceNote").innerText = notes.length ? notes.join(" • ") : "Базовый расчёт по тарифной сетке";
+    }
+
+    async function sendOrder() {
+      const zoneText = document.getElementById("zone").selectedOptions[0].text;
+      const total = document.getElementById("totalPrice").innerText;
+      const from = document.getElementById("fromAddr").value.trim();
+      const to = document.getElementById("toAddr").value.trim();
+      const phone = document.getElementById("phone").value.trim();
+      const comment = document.getElementById("comment").value.trim();
+      const status = document.getElementById("status");
+
+      if (!from || !to || !phone) {
+        status.style.color = "#f87171";
+        status.innerText = "Пожалуйста, заполните адреса и телефон";
+        return;
+      }
+
+      const text = `🚗 НОВАЯ ЗАЯВКА — Ваш Курьер\n\n📍 Тариф: ${zoneText}\n💰 Расчёт: ${total}\n🅰️ Откуда: ${from}\n🅱️ Куда: ${to}\n📞 Контакт: ${phone}\n📝 Комментарий: ${comment || "—"}`;
+
+      if (!BOT_TOKEN || !CHAT_ID) {
+        status.style.color = "#38bdf8";
+        status.innerText = "Тестовый режим: заявка сформирована! На следующем шаге подключим отправку в Telegram.";
+        return;
+      }
+
+      try {
+        await fetch(`https://telegram.org{BOT_TOKEN}/sendMessage`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ chat_id: CHAT_ID, text: text })
+        });
+        status.style.color = "#4ade80";
+        status.innerText = "✅ Заявка отправлена! Курьер свяжется с вами в ближайшее время.";
+      } catch (e) {
+        status.style.color = "#f87171";
+        status.innerText = "Ошибка отправки. Попробуйте ещё раз.";
+      }
+    }
+  </script>
+</body>
+</html>
