@@ -66,10 +66,11 @@ function initMap() {
   document.getElementById('map').innerText = '';
   const base = [55.3985, 36.7165];
   map = L.map('map').setView([55.388, 36.73], 12);
-  const tileHost = proto + ['tile','openstreetmap','org'].join('.') + '/{z}/{x}/{y}.png';
-  L.tileLayer(tileHost, { attribution: '© OSM' }).addTo(map);
-  [[12000,'#64748b'],[5000,'#0ea5e9'],[4000,'#38bdf8'],[2000,'#22c55e']].forEach(z =>
-    L.circle(base, { radius: z[0], color: z[1], weight: 1.5, fillOpacity: 0.05, interactive: false }).addTo(map)
+  // Карта улиц ArcGIS (работает в РФ без блокировок)
+  const tileHost = proto + ['server','arcgisonline','com'].join('.') + '/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}';
+  L.tileLayer(tileHost, { attribution: '© Esri' }).addTo(map);
+  [[12000,'#64748b'],[5000,'#0284c7'],[4000,'#0ea5e9'],[2000,'#16a34a']].forEach(z =>
+    L.circle(base, { radius: z[0], color: z[1], weight: 2, fillOpacity: 0.06, interactive: false }).addTo(map)
   );
   map.on('click', async e => {
     if (!pA) {
@@ -87,13 +88,12 @@ function initMap() {
 
 async function addr(lat, lng) {
   try {
-    const nomHost = proto + ['nominatim','openstreetmap','org'].join('.');
-    const r = await fetch(nomHost + '/reverse?format=json&lat=' + lat + '&lon=' + lng + '&accept-language=ru');
+    const arcGeo = proto + ['geocode','arcgis','com'].join('.') + '/arcgis/rest/services/World/GeocodeServer/reverseGeocode?f=json&langCode=ru&location=' + lng + ',' + lat;
+    const r = await fetch(arcGeo);
     const d = await r.json();
-    const a = d.address || {};
-    const s = (a.road || a.suburb || a.village || '') + (a.house_number ? ', ' + a.house_number : '');
-    return s || d.display_name.split(',').slice(0,2).join(',');
-  } catch(e) { return lat.toFixed(4) + ', ' + lng.toFixed(4); }
+    if (d && d.address && d.address.ShortLabel) return d.address.ShortLabel;
+  } catch(e) {}
+  return lat.toFixed(4) + ', ' + lng.toFixed(4);
 }
 
 async function route() {
@@ -105,7 +105,7 @@ async function route() {
     km = d.routes[0].distance / 1000;
     document.getElementById('dist').innerText = km.toFixed(1) + ' км';
     if (line) map.removeLayer(line);
-    line = L.geoJSON(d.routes[0].geometry, { style: { color: '#22c55e', weight: 5 } }).addTo(map);
+    line = L.geoJSON(d.routes[0].geometry, { style: { color: '#16a34a', weight: 5 } }).addTo(map);
     map.fitBounds(line.getBounds(), { padding: [25, 25] });
   } catch(e) {
     km = (map.distance(pA, pB) / 1000) * 1.3;
