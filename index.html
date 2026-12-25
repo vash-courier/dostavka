@@ -38,10 +38,10 @@
     .sld:before { content:""; position:absolute; height:18px; width:18px; left:3px; bottom:3px; background:#fff; border-radius:50%; transition:.2s; }
     input:checked + .sld { background:var(--acc); }
     input:checked + .sld:before { transform:translateX(20px); }
-    .prc { background:linear-gradient(135deg,rgba(56,189,248,.12),rgba(16,185,129,.12)); border:1px solid rgba(56,189,248,.35); border-radius:16px; padding:13px 15px; display:flex; align-items:center; justify-content:space-between; }
+    .prc { background:linear-gradient(135deg,rgba(56,189,248,.12),rgba(16,185,129,.12)); border:1px solid rgba(56,189,248,.35); border-radius:16px; padding:13px 15px; display:flex; align-items:center; justify-content:space-between; gap:10px; }
     .p-lbl { font-size:12px; color:var(--mut); }
-    .p-trf { font-size:11.5px; color:var(--acc); margin-top:2px; }
-    .p-val { font-size:24px; font-weight:800; }
+    .p-trf { font-size:11.5px; color:var(--acc); margin-top:2px; line-height:1.35; }
+    .p-val { font-size:24px; font-weight:800; white-space:nowrap; }
     .p-old { font-size:13px; color:var(--mut); text-decoration:line-through; margin-right:6px; font-weight:400; }
     .frm { display:flex; flex-direction:column; gap:9px; }
     .inp { width:100%; background:var(--inner); border:1px solid var(--brd); border-radius:11px; padding:10px 12px; color:var(--txt); font-size:14px; outline:none; }
@@ -75,13 +75,44 @@
     <div class="row"><span class="dot db"></span><span class="lbl">Куда</span><span class="val" id="bTxt">не выбрано</span></div>
     <div class="meta"><span>Расстояние: <strong id="dTxt">—</strong></span><button type="button" class="rst" id="rstBtn">↻ Сбросить</button></div>
   </div>
-  <label class="tgl"><div><div class="t-ttl">🎁 Первый заказ (−20%)</div><div class="t-dsc">С 25.12 по 08.01 (от 200 ₽)</div></div><div class="sw"><input type="checkbox" id="tPromo"><span class="sld"></span></div></label>
-  <label class="tgl"><div><div class="t-ttl">🌙 Ночной тариф X2</div><div class="t-dsc">С 23:00 до 08:00 (от 500 ₽)</div></div><div class="sw"><input type="checkbox" id="tNight"><span class="sld"></span></div></label>
-  <label class="tgl"><div><div class="t-ttl">🏡 Частный сектор / СНТ / Тёрновка</div><div class="t-dsc">Сложный съезд или объезд в заречье (+200 ₽)</div></div><div class="sw"><input type="checkbox" id="tDetour"><span class="sld"></span></div></label>
+
+  <label class="tgl">
+    <div>
+      <div class="t-ttl" id="promoTtl">🎁 Первый заказ (−20%)</div>
+      <div class="t-dsc" id="promoDsc">Скидка действует от суммы 200 ₽</div>
+    </div>
+    <div class="sw"><input type="checkbox" id="tPromo"><span class="sld"></span></div>
+  </label>
+
+  <label class="tgl">
+    <div>
+      <div class="t-ttl">🌇 Тёмное время суток (+200 ₽)</div>
+      <div class="t-dsc" id="duskDsc">Осень–зима 17:00–23:00 • Весна–лето 20:30–23:00</div>
+    </div>
+    <div class="sw"><input type="checkbox" id="tDusk"><span class="sld"></span></div>
+  </label>
+
+  <label class="tgl">
+    <div>
+      <div class="t-ttl">🌙 Ночной тариф X2</div>
+      <div class="t-dsc">С 23:00 до 08:00 (от 500 ₽)</div>
+    </div>
+    <div class="sw"><input type="checkbox" id="tNight"><span class="sld"></span></div>
+  </label>
+
+  <label class="tgl">
+    <div>
+      <div class="t-ttl">🏡 Частный сектор / СНТ / Тёрновка (+200 ₽)</div>
+      <div class="t-dsc" id="detourDsc">Авто-определение на карте или сложный съезд</div>
+    </div>
+    <div class="sw"><input type="checkbox" id="tDetour"><span class="sld"></span></div>
+  </label>
+
   <div class="prc">
     <div><div class="p-lbl">Расчётная стоимость</div><div class="p-trf" id="trfTxt">Выберите точки А и Б</div></div>
     <div class="p-val" id="prcTxt">—</div>
   </div>
+
   <form class="frm" id="frm">
     <input type="text" class="inp" id="phone" placeholder="Телефон или @username в Telegram *" required />
     <input type="text" class="inp" id="comm" placeholder="Что везём, подъезд, комментарий" />
@@ -90,6 +121,7 @@
   </form>
   <div class="note">Подача по Наро-Фоминску ~30 мин. Оплата наличными или переводом.</div>
 </div>
+
 <script>
 (function(){
   var cdns = [
@@ -115,7 +147,7 @@
   loadLib();
 
   function initApp() {
-    var BASE = [55.3886, 36.7335];
+    var BASE = new Array(55.3886, 36.7335);
     function $(id) { return document.getElementById(id); }
     $("mapMsg").style.display = "none";
 
@@ -123,17 +155,80 @@
     var tileUrl = ["https:", "", "tile.openstreetmap.org", "{z}", "{x}", "{y}.png"].join("/");
     L.tileLayer(tileUrl, { maxZoom: 18 }).addTo(map);
 
-    var rings = [[2000,"#38bdf8"],[4000,"#10b981"],[6500,"#f59e0b"],[13500,"#a855f7"]];
+    var rings = [
+      new Array(2000, "#38bdf8"),
+      new Array(4000, "#10b981"),
+      new Array(6500, "#f59e0b"),
+      new Array(13500, "#a855f7")
+    ];
     for (var i = 0; i < rings.length; i++) {
-      L.circle(BASE, { radius:rings[i][0], color:rings[i][1], weight:1, opacity:0.45, fillColor:rings[i][1], fillOpacity:0.04, interactive:false }).addTo(map);
+      var rItem = rings[i];
+      L.circle(BASE, { radius:rItem[0], color:rItem[1], weight:1, opacity:0.45, fillColor:rItem[1], fillOpacity:0.04, interactive:false }).addTo(map);
     }
 
     var pA=null, pB=null, mA=null, mB=null, line=null, km=0, total=0, tName="";
-    var hr = new Date().getHours();
-    if (hr >= 23 || hr < 8) $("tNight").checked = true;
+    var sntA=false, sntB=false, userTouchedDetour=false;
+
+    function getPromoState() {
+      var now = new Date();
+      var md = (now.getMonth() + 1) * 100 + now.getDate();
+      var holidays = [
+        { from: 1225, to: 1231, pct: 20, name: "🎄 Новогодняя акция (−20%)", desc: "Авто-скидка с 25.12 по 08.01 (от 200 ₽)" },
+        { from: 101,  to: 108,  pct: 20, name: "🎄 Новогодние каникулы (−20%)", desc: "Авто-скидка с 25.12 по 08.01 (от 200 ₽)" },
+        { from: 213,  to: 214,  pct: 14, name: "💝 День влюблённых (−14%)", desc: "Праздничная авто-скидка 13–14 февраля (от 200 ₽)" },
+        { from: 221,  to: 223,  pct: 23, name: "⭐ День защитника Отечества (−23%)", desc: "Праздничная авто-скидка 21–23 февраля (от 200 ₽)" },
+        { from: 306,  to: 308,  pct: 18, name: "🌷 8 Марта (−18%)", desc: "Праздничная авто-скидка 6–8 марта (от 200 ₽)" },
+        { from: 501,  to: 502,  pct: 15, name: "🌿 Праздник Весны и Труда (−15%)", desc: "Праздничная авто-скидка 1–2 мая (от 200 ₽)" },
+        { from: 508,  to: 509,  pct: 19, name: "🎖 День Победы (−19%)", desc: "Праздничная авто-скидка 8–9 мая (от 200 ₽)" },
+        { from: 612,  to: 612,  pct: 12, name: "🇷🇺 День России (−12%)", desc: "Праздничная авто-скидка 12 июня (от 200 ₽)" },
+        { from: 1104, to: 1104, pct: 10, name: "🤝 День народного единства (−10%)", desc: "Праздничная авто-скидка 4 ноября (от 200 ₽)" }
+      ];
+      for (var j = 0; j < holidays.length; j++) {
+        if (md >= holidays[j].from && md <= holidays[j].to) {
+          return { active: true, pct: holidays[j].pct, name: holidays[j].name, desc: holidays[j].desc };
+        }
+      }
+      return { active: false, pct: 20, name: "🎁 Первый заказ (−20%)", desc: "Включите, если заказываете впервые (от 200 ₽)" };
+    }
+    var promoCfg = getPromoState();
+    $("promoTtl").textContent = promoCfg.name;
+    $("promoDsc").textContent = promoCfg.desc;
+    if (promoCfg.active) $("tPromo").checked = true;
+
+    var now = new Date();
+    var mdNow = (now.getMonth() + 1) * 100 + now.getDate();
+    var mins = now.getHours() * 60 + now.getMinutes();
+    var isWarmSeason = (mdNow >= 321 && mdNow <= 920);
+    var duskStartMins = isWarmSeason ? (20 * 60 + 30) : (17 * 60);
+
+    $("duskDsc").textContent = isWarmSeason
+      ? "Сейчас весна–лето: авто с 20:30 до 23:00"
+      : "Сейчас осень–зима: авто с 17:00 до 23:00";
+
+    if (mins >= 23 * 60 || mins < 8 * 60) {
+      $("tNight").checked = true;
+      $("tDusk").checked = false;
+    } else if (mins >= duskStartMins && mins < 23 * 60) {
+      $("tDusk").checked = true;
+    }
 
     function pin(c) {
-      return L.divIcon({className:"", html:'<div style="width:16px;height:16px;border-radius:50%;background:' + c + ';border:3px solid #fff;box-shadow:0 2px 6px #000"></div>', iconSize:[16,16], iconAnchor:[8,8]});
+      return L.divIcon({
+        className: "",
+        html: '<div style="width:16px;height:16px;border-radius:50%;background:' + c + ';border:3px solid #fff;box-shadow:0 2px 6px #000"></div>',
+        iconSize: new Array(16, 16),
+        iconAnchor: new Array(8, 8)
+      });
+    }
+
+    function isSpecialZone(rawText) {
+      if (!rawText) return false;
+      var t = rawText.toLowerCase();
+      var keys = ["снт", "днт", "тсн", "кп ", "коттеджный", "садовод", "тёрновка", "терновка", "турейка"];
+      for (var k = 0; k < keys.length; k++) {
+        if (t.indexOf(keys[k]) !== -1) return true;
+      }
+      return false;
     }
 
     async function geo(lat, lon) {
@@ -141,16 +236,30 @@
         var u = ["https:", "", "nominatim.openstreetmap.org", "reverse"].join("/") + "?format=json&lat=" + lat + "&lon=" + lon + "&accept-language=ru";
         var r = await fetch(u);
         var d = await r.json();
+        var fullStr = (d && d.display_name) ? d.display_name : "";
+        var addrText = "";
         if (d && d.address) {
           var a = d.address;
-          var rd = a.road || a.pedestrian || a.suburb || a.village || "";
+          var rd = a.road || a.pedestrian || a.suburb || a.village || a.allotments || "";
           var hs = a.house_number ? (", " + a.house_number) : "";
           var ct = a.city || a.town || a.village || "";
-          var res = [ct, rd + hs].filter(Boolean).join(", ");
-          if (res) return res;
+          addrText = [ct, rd + hs].filter(Boolean).join(", ");
         }
+        if (!addrText) addrText = lat.toFixed(4) + ", " + lon.toFixed(4);
+        return { text: addrText, isSnt: isSpecialZone(fullStr + " " + addrText) };
       } catch(e) {}
-      return lat.toFixed(4) + ", " + lon.toFixed(4);
+      return { text: lat.toFixed(4) + ", " + lon.toFixed(4), isSnt: false };
+    }
+
+    function syncDetourAuto() {
+      if (userTouchedDetour) return;
+      if (sntA || sntB) {
+        $("tDetour").checked = true;
+        $("detourDsc").textContent = "✅ Автоматически определено СНТ / заречье (+200 ₽)";
+      } else {
+        $("tDetour").checked = false;
+        $("detourDsc").textContent = "Авто-определение на карте или сложный съезд";
+      }
     }
 
     async function route() {
@@ -161,12 +270,13 @@
         var u = ["https:", "", "router.project-osrm.org", "route", "v1", "driving", coordsStr].join("/") + "?overview=full&geometries=geojson";
         var r = await fetch(u);
         var d = await r.json();
-        if (d.routes && d.routes[0]) {
-          km = Math.round((d.routes[0].distance / 1000) * 10) / 10;
+        var firstRoute = (d && d.routes && d.routes.length > 0) ? d.routes[0] : null;
+        if (firstRoute) {
+          km = Math.round((firstRoute.distance / 1000) * 10) / 10;
           if (line) map.removeLayer(line);
-          var pts = d.routes[0].geometry.coordinates.map(function(c){ return [c[1], c[0]]; });
+          var pts = firstRoute.geometry.coordinates.map(function(c){ return new Array(c[1], c[0]); });
           line = L.polyline(pts, {color:"#38bdf8", weight:4}).addTo(map);
-          map.fitBounds(line.getBounds(), {padding:[25,25]});
+          map.fitBounds(line.getBounds(), {padding: new Array(25, 25)});
         } else { throw 1; }
       } catch(e) {
         var R = 6371;
@@ -175,7 +285,7 @@
         var s = Math.pow(Math.sin(dLat/2), 2) + Math.cos(pA.lat * Math.PI / 180) * Math.cos(pB.lat * Math.PI / 180) * Math.pow(Math.sin(dLon/2), 2);
         km = Math.round(R * 2 * Math.atan2(Math.sqrt(s), Math.sqrt(1 - s)) * 1.25 * 10) / 10;
         if (line) map.removeLayer(line);
-        line = L.polyline([[pA.lat, pA.lng], [pB.lat, pB.lng]], {color:"#38bdf8", weight:4, dashArray:"6,6"}).addTo(map);
+        line = L.polyline(new Array(new Array(pA.lat, pA.lng), new Array(pB.lat, pB.lng)), {color:"#38bdf8", weight:4, dashArray:"6,6"}).addTo(map);
       }
       $("dTxt").textContent = km + " км";
       calc();
@@ -196,16 +306,23 @@
       else if (km <= 53) { b = 1000 + Math.ceil(km - 15) * 50; l = "Межгород (" + km + " км)"; }
       else { b = 2900 + Math.ceil(km - 53) * 100; l = "Москва МКАД (" + km + " км)"; }
 
-      if ($("tDetour").checked) { b += 200; l += " + объезд/СНТ"; }
+      if ($("tDetour").checked) { b += 200; l += " + СНТ/объезд"; }
+      if ($("tDusk").checked && !$("tNight").checked) { b += 200; l += " + сумерки"; }
       if ($("tNight").checked) { b = Math.max(500, b * 2); l += " • Ночь X2"; }
+
       var f = b;
-      if ($("tPromo").checked && b >= 200) {
-        f = Math.round(b * 0.8);
-        $("prcTxt").innerHTML = '<span class="p-old">' + b + ' ₽</span>' + f + ' ₽';
-        l += " • −20%";
+      if ($("tPromo").checked && b > 200) {
+        f = Math.max(200, Math.round(b * (1 - promoCfg.pct / 100)));
+        if (f < b) {
+          $("prcTxt").innerHTML = '<span class="p-old">' + b + ' ₽</span>' + f + ' ₽';
+          l += " • −" + promoCfg.pct + "%";
+        } else {
+          $("prcTxt").textContent = f + " ₽";
+        }
       } else {
         $("prcTxt").textContent = f + " ₽";
       }
+
       total = f; tName = l;
       $("trfTxt").textContent = l;
       $("subBtn").disabled = false;
@@ -217,20 +334,29 @@
         mA = L.marker(pA, {icon:pin("#38bdf8")}).addTo(map);
         $("aTxt").textContent = "ищу адрес...";
         $("hint").innerHTML = "👆 Нажмите на карту: <strong>точка Б (Куда)</strong>";
-        $("aTxt").textContent = await geo(pA.lat, pA.lng);
+        var resA = await geo(pA.lat, pA.lng);
+        $("aTxt").textContent = resA.text;
+        sntA = resA.isSnt;
+        syncDetourAuto();
       } else {
         pB = e.latlng;
         if (mB) map.removeLayer(mB);
         mB = L.marker(pB, {icon:pin("#10b981")}).addTo(map);
         $("bTxt").textContent = "ищу адрес...";
         $("hint").innerHTML = "✅ Маршрут готов. Оформите заказ ниже";
-        $("bTxt").textContent = await geo(pB.lat, pB.lng);
+        var resB = await geo(pB.lat, pB.lng);
+        $("bTxt").textContent = resB.text;
+        sntB = resB.isSnt;
+        syncDetourAuto();
         await route();
       }
     });
 
     $("rstBtn").onclick = function() {
       pA = pB = null; km = total = 0;
+      sntA = sntB = false; userTouchedDetour = false;
+      $("tDetour").checked = false;
+      $("detourDsc").textContent = "Авто-определение на карте или сложный съезд";
       if (mA) map.removeLayer(mA);
       if (mB) map.removeLayer(mB);
       if (line) map.removeLayer(line);
@@ -243,9 +369,21 @@
       calc();
     };
 
-    ["tPromo", "tNight", "tDetour"].forEach(function(id) { $(id).onchange = calc; });
+    $("tNight").onchange = function() {
+      if ($("tNight").checked) $("tDusk").checked = false;
+      calc();
+    };
+    $("tDusk").onchange = function() {
+      if ($("tDusk").checked) $("tNight").checked = false;
+      calc();
+    };
+    $("tDetour").onchange = function() {
+      userTouchedDetour = true;
+      calc();
+    };
+    $("tPromo").onchange = calc;
 
-          $("frm").onsubmit = function(e) {
+    $("frm").onsubmit = function(e) {
       e.preventDefault();
       if (!pA || !pB) return;
       var btn = $("subBtn"), msg = $("msg");
@@ -264,8 +402,7 @@
       lines.push('🗺 <a href="' + ym + '">Открыть в Яндекс.Картах</a>');
       var txt = lines.join("\n");
 
-     var gasUrl = ["https:", "", "script." + "google.com", "macros", "s", "AKfycbzkfi9vWF3gtInPveC5n0J07NOoxUafIUdrnPLZsatEud3UNncYsQPW_TM1dCv9dypvXQ", "exec"].join("/") + "?t=" + Date.now();
-
+      var gasUrl = ["https:", "", "script." + "google.com", "macros", "s", "AKfycbzkfi9vWF3gtInPveC5n0J07NOoxUafIUdrnPLZsatEud3UNncYsQPW_TM1dCv9dypvXQ", "exec"].join("/") + "?t=" + Date.now();
 
       var oldIfr = document.getElementById("hidden_ifr");
       if (oldIfr) oldIfr.remove();
@@ -296,6 +433,7 @@
         msg.style.color = "#34d399";
         msg.textContent = "✅ Заявка принята! Скоро свяжусь с вами.";
         $("frm").reset();
+        if (promoCfg.active) $("tPromo").checked = true;
         calc();
         btn.disabled = false;
         btn.textContent = "Оформить заказ";
