@@ -51,8 +51,7 @@
     .msg { text-align:center; font-size:13px; min-height:18px; color:#34d399; }
     .note { font-size:11px; color:var(--mut); text-align:center; }
   </style>
-</head>
-<body>
+  <body>
 <div class="app">
   <div class="hdr">
     <div class="brd">
@@ -103,7 +102,7 @@
   <label class="tgl">
     <div>
       <div class="t-ttl">🏡 Частный сектор / СНТ / Тёрновка (+200 ₽)</div>
-      <div class="t-dsc" id="detourDsc">Авто-определение на карте или сложный съезд</div>
+      <div class="t-dsc" id="detourDsc">Авто-определение СНТ или ручной выбор съезда</div>
     </div>
     <div class="sw"><input type="checkbox" id="tDetour"><span class="sld"></span></div>
   </label>
@@ -121,7 +120,6 @@
   </form>
   <div class="note">Подача по Наро-Фоминску ~30 мин. Оплата наличными или переводом.</div>
 </div>
-
 <script>
 (function(){
   var cdns = [
@@ -167,7 +165,7 @@
     }
 
     var pA=null, pB=null, mA=null, mB=null, line=null, km=0, total=0, tName="";
-    var sntA=false, sntB=false, userTouchedDetour=false;
+    var sntA="none", sntB="none", userTouchedDetour=false;
 
     function getPromoState() {
       var now = new Date();
@@ -221,14 +219,18 @@
       });
     }
 
-    function isSpecialZone(rawText) {
-      if (!rawText) return false;
+    function detectZoneType(rawText) {
+      if (!rawText) return "none";
       var t = rawText.toLowerCase();
-      var keys = ["снт", "днт", "тсн", "кп ", "коттеджный", "садовод", "тёрновка", "терновка", "турейка"];
-      for (var k = 0; k < keys.length; k++) {
-        if (t.indexOf(keys[k]) !== -1) return true;
+      var sntKeys = ["снт", "днт", "тсн", "кп ", "коттеджный", "садовод"];
+      for (var k = 0; k < sntKeys.length; k++) {
+        if (t.indexOf(sntKeys[k]) !== -1) return "snt";
       }
-      return false;
+      var riverKeys = ["тёрновка", "терновка", "турейка"];
+      for (var r = 0; r < riverKeys.length; r++) {
+        if (t.indexOf(riverKeys[r]) !== -1) return "river";
+      }
+      return "none";
     }
 
     async function geo(lat, lon) {
@@ -246,19 +248,24 @@
           addrText = [ct, rd + hs].filter(Boolean).join(", ");
         }
         if (!addrText) addrText = lat.toFixed(4) + ", " + lon.toFixed(4);
-        return { text: addrText, isSnt: isSpecialZone(fullStr + " " + addrText) };
+        return { text: addrText, zone: detectZoneType(fullStr + " " + addrText) };
       } catch(e) {}
-      return { text: lat.toFixed(4) + ", " + lon.toFixed(4), isSnt: false };
+      return { text: lat.toFixed(4) + ", " + lon.toFixed(4), zone: "none" };
     }
 
     function syncDetourAuto() {
       if (userTouchedDetour) return;
-      if (sntA || sntB) {
+      var hasSnt = (sntA === "snt" || sntB === "snt");
+      var hasRiver = (sntA === "river" || sntB === "river");
+      if (hasSnt) {
         $("tDetour").checked = true;
-        $("detourDsc").textContent = "✅ Автоматически определено СНТ / заречье (+200 ₽)";
+        $("detourDsc").textContent = "✅ Авто: СНТ / коттеджный посёлок (+200 ₽)";
+      } else if (hasRiver && (km === 0 || km <= 9.5)) {
+        $("tDetour").checked = true;
+        $("detourDsc").textContent = "✅ Авто: заречье Тёрновка / Турейка (+200 ₽)";
       } else {
         $("tDetour").checked = false;
-        $("detourDsc").textContent = "Авто-определение на карте или сложный съезд";
+        $("detourDsc").textContent = "Авто-определение СНТ или ручной выбор съезда";
       }
     }
 
@@ -288,9 +295,9 @@
         line = L.polyline(new Array(new Array(pA.lat, pA.lng), new Array(pB.lat, pB.lng)), {color:"#38bdf8", weight:4, dashArray:"6,6"}).addTo(map);
       }
       $("dTxt").textContent = km + " км";
+      syncDetourAuto();
       calc();
     }
-
     function calc() {
       if (!pA || !pB) {
         $("prcTxt").textContent = "—";
@@ -298,32 +305,44 @@
         $("subBtn").disabled = true;
         return;
       }
-      var b = 250, l = "1-й круг (до 2 км)";
-      if (km <= 2) { b = 250; l = "1-й круг (до 2 км)"; }
-      else if (km <= 4) { b = 400; l = "2-й круг (до 4 км)"; }
-      else if (km <= 7.5) { b = 650; l = "3-й круг (весь город)"; }
-      else if (km <= 15) { b = 1000; l = "4-й круг (пригород)"; }
-      else if (km <= 53) { b = 1000 + Math.ceil(km - 15) * 50; l = "Межгород (" + km + " км)"; }
-      else { b = 2900 + Math.ceil(km - 53) * 100; l = "Москва МКАД (" + km + " км)"; }
+      var base = 250, l = "1-й круг (до 2 км)";
+      if (km <= 2) { base = 250; l = "1-й круг (до 2 км)"; }
+      else if (km <= 4) { base = 400; l = "2-й круг (до 4 км)"; }
+      else if (km <= 9.5) { base = 650; l = "3-й круг (весь город)"; }
+      else if (km <= 15) { base = 1000; l = "4-й круг (пригород)"; }
+      else if (km <= 53) { base = 1000 + Math.ceil(km - 15) * 50; l = "Межгород (" + km + " км)"; }
+      else { base = 2900 + Math.ceil(km - 53) * 100; l = "Москва МКАД (" + km + " км)"; }
 
-      if ($("tDetour").checked) { b += 200; l += " + СНТ/объезд"; }
-      if ($("tDusk").checked && !$("tNight").checked) { b += 200; l += " + сумерки"; }
-      if ($("tNight").checked) { b = Math.max(500, b * 2); l += " • Ночь X2"; }
+      var extra = 0;
+      if ($("tDetour").checked) { extra += 200; l += " + СНТ/объезд"; }
+      if ($("tDusk").checked && !$("tNight").checked) { extra += 200; l += " + сумерки"; }
 
-      var f = b;
-      if ($("tPromo").checked && b > 200) {
-        f = Math.max(200, Math.round(b * (1 - promoCfg.pct / 100)));
-        if (f < b) {
-          $("prcTxt").innerHTML = '<span class="p-old">' + b + ' ₽</span>' + f + ' ₽';
-          l += " • −" + promoCfg.pct + "%";
-        } else {
-          $("prcTxt").textContent = f + " ₽";
-        }
-      } else {
-        $("prcTxt").textContent = f + " ₽";
+      var fullNoPromo = base + extra;
+      var finalPrice = fullNoPromo;
+
+      if ($("tNight").checked) {
+        fullNoPromo = Math.max(500, fullNoPromo * 2);
+        finalPrice = fullNoPromo;
+        l += " • Ночь X2";
       }
 
-      total = f; tName = l;
+      if ($("tPromo").checked && base > 200) {
+        var discountedBase = Math.max(200, Math.round(base * (1 - promoCfg.pct / 100)));
+        finalPrice = discountedBase + extra;
+        if ($("tNight").checked) {
+          finalPrice = Math.max(500, finalPrice * 2);
+        }
+        if (finalPrice < fullNoPromo) {
+          $("prcTxt").innerHTML = '<span class="p-old">' + fullNoPromo + ' ₽</span>' + finalPrice + ' ₽';
+          l += " • −" + promoCfg.pct + "% на тариф";
+        } else {
+          $("prcTxt").textContent = finalPrice + " ₽";
+        }
+      } else {
+        $("prcTxt").textContent = finalPrice + " ₽";
+      }
+
+      total = finalPrice; tName = l;
       $("trfTxt").textContent = l;
       $("subBtn").disabled = false;
     }
@@ -336,7 +355,7 @@
         $("hint").innerHTML = "👆 Нажмите на карту: <strong>точка Б (Куда)</strong>";
         var resA = await geo(pA.lat, pA.lng);
         $("aTxt").textContent = resA.text;
-        sntA = resA.isSnt;
+        sntA = resA.zone;
         syncDetourAuto();
       } else {
         pB = e.latlng;
@@ -346,17 +365,16 @@
         $("hint").innerHTML = "✅ Маршрут готов. Оформите заказ ниже";
         var resB = await geo(pB.lat, pB.lng);
         $("bTxt").textContent = resB.text;
-        sntB = resB.isSnt;
-        syncDetourAuto();
+        sntB = resB.zone;
         await route();
       }
     });
 
     $("rstBtn").onclick = function() {
       pA = pB = null; km = total = 0;
-      sntA = sntB = false; userTouchedDetour = false;
+      sntA = sntB = "none"; userTouchedDetour = false;
       $("tDetour").checked = false;
-      $("detourDsc").textContent = "Авто-определение на карте или сложный съезд";
+      $("detourDsc").textContent = "Авто-определение СНТ или ручной выбор съезда";
       if (mA) map.removeLayer(mA);
       if (mB) map.removeLayer(mB);
       if (line) map.removeLayer(line);
@@ -444,3 +462,5 @@
 </script>
 </body>
 </html>
+
+</head>
