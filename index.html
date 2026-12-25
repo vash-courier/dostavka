@@ -179,7 +179,7 @@
     var pA=null, pB=null, mA=null, mB=null, line=null, km=0, total=0, tName="";
     var sntA="none", sntB="none", userTouchedDetour=false, isPlanned=false;
 
-    function getPromoState() {
+</head>    function getPromoState() {
       var now = new Date();
       var md = (now.getMonth() + 1) * 100 + now.getDate();
       var holidays = [
@@ -191,7 +191,13 @@
         { from: 501,  to: 502,  pct: 15, name: "🌿 Праздник Весны и Труда (−15%)", desc: "Праздничная авто-скидка 1–2 мая (от 200 ₽)" },
         { from: 508,  to: 509,  pct: 19, name: "🎖 День Победы (−19%)", desc: "Праздничная авто-скидка 8–9 мая (от 200 ₽)" },
         { from: 612,  to: 612,  pct: 12, name: "🇷🇺 День России (−12%)", desc: "Праздничная авто-скидка 12 июня (от 200 ₽)" },
-        { from: 1104, to: 1104, pct: 10, name: "🤝 День народного единства (−10%)", desc: "Праздничная авто-скидка 4 ноября (от 200 ₽)" }
+        { from: 708,  to: 708,  pct: 15, name: "🌼 День семьи и верности (−15%)", desc: "Праздничная авто-скидка 8 июля (от 200 ₽)" },
+        { from: 802,  to: 802,  pct: 15, name: "🪂 День ВДВ (−15%)", desc: "Праздничная авто-скидка 2 августа (от 200 ₽)" },
+        { from: 831,  to: 901,  pct: 15, name: "💐 1 Сентября (−15%)", desc: "Праздничная авто-скидка 31 августа – 1 сентября (от 200 ₽)" },
+        { from: 1004, to: 1005, pct: 15, name: "🍎 День учителя (−15%)", desc: "Праздничная авто-скидка 4–5 октября (от 200 ₽)" },
+        { from: 1025, to: 1031, pct: 15, name: "🚗 День автомобилиста (−15%)", desc: "Праздничная авто-скидка ко Дню автомобилиста (от 200 ₽)" },
+        { from: 1104, to: 1104, pct: 10, name: "🤝 День народного единства (−10%)", desc: "Праздничная авто-скидка 4 ноября (от 200 ₽)" },
+        { from: 1124, to: 1130, pct: 15, name: "🌷 День матери (−15%)", desc: "Праздничная авто-скидка ко Дню матери (от 200 ₽)" }
       ];
       for (var j = 0; j < holidays.length; j++) {
         if (md >= holidays[j].from && md <= holidays[j].to) {
@@ -205,7 +211,7 @@
     $("promoTtl").textContent = promoCfg.name;
     $("promoDsc").textContent = promoCfg.desc;
     if (promoCfg.active) $("tPromo").checked = true;
-    function applyTimeRules() {
+      function applyTimeRules() {
       var d = new Date();
       var mdNow = (d.getMonth() + 1) * 100 + d.getDate();
       var mins = d.getHours() * 60 + d.getMinutes();
@@ -520,4 +526,4 @@
 </body>
 </html>
 
-</head>
+
