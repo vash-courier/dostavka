@@ -75,6 +75,18 @@
     <div class="meta"><span>Расстояние: <strong id="dTxt">—</strong></span><button type="button" class="rst" id="rstBtn">↻ Сбросить</button></div>
   </div>
 
+  <div class="tgl" style="flex-wrap:wrap;cursor:default;">
+    <div>
+      <div class="t-ttl">🕒 Время подачи</div>
+      <div class="t-dsc" id="timeDsc">Ближайшая (~30 мин)</div>
+    </div>
+    <div style="display:flex;gap:6px;align-items:center;">
+      <button type="button" class="rst" id="btnNow" style="background:var(--acc);color:#0b111e;font-weight:700;border-color:var(--acc);">Сейчас</button>
+      <button type="button" class="rst" id="btnPlan">Ко времени</button>
+      <input type="time" id="planTime" class="inp" style="display:none;width:96px;padding:4px 8px;font-size:13px;" />
+    </div>
+  </div>
+
   <label class="tgl">
     <div>
       <div class="t-ttl" id="promoTtl">🎁 Первый заказ (−20%)</div>
@@ -165,7 +177,7 @@
     }
 
     var pA=null, pB=null, mA=null, mB=null, line=null, km=0, total=0, tName="";
-    var sntA="none", sntB="none", userTouchedDetour=false;
+    var sntA="none", sntB="none", userTouchedDetour=false, isPlanned=false;
 
     function getPromoState() {
       var now = new Date();
@@ -188,27 +200,70 @@
       }
       return { active: false, pct: 20, name: "🎁 Первый заказ (−20%)", desc: "Включите, если заказываете впервые (от 200 ₽)" };
     }
+
     var promoCfg = getPromoState();
     $("promoTtl").textContent = promoCfg.name;
     $("promoDsc").textContent = promoCfg.desc;
     if (promoCfg.active) $("tPromo").checked = true;
+    function applyTimeRules() {
+      var d = new Date();
+      var mdNow = (d.getMonth() + 1) * 100 + d.getDate();
+      var mins = d.getHours() * 60 + d.getMinutes();
 
-    var now = new Date();
-    var mdNow = (now.getMonth() + 1) * 100 + now.getDate();
-    var mins = now.getHours() * 60 + now.getMinutes();
-    var isWarmSeason = (mdNow >= 321 && mdNow <= 920);
-    var duskStartMins = isWarmSeason ? (20 * 60 + 30) : (17 * 60);
+      if (isPlanned && $("planTime").value) {
+        var parts = $("planTime").value.split(":");
+        mins = parseInt(parts[0], 10) * 60 + parseInt(parts[1], 10);
+        $("timeDsc").textContent = "Предзаказ на " + $("planTime").value;
+      } else {
+        $("timeDsc").textContent = "Ближайшая (~30 мин)";
+      }
 
-    $("duskDsc").textContent = isWarmSeason
-      ? "Сейчас весна–лето: авто с 20:30 до 23:00"
-      : "Сейчас осень–зима: авто с 17:00 до 23:00";
+      var isWarmSeason = (mdNow >= 321 && mdNow <= 920);
+      var duskStartMins = isWarmSeason ? (20 * 60 + 30) : (17 * 60);
 
-    if (mins >= 23 * 60 || mins < 8 * 60) {
-      $("tNight").checked = true;
-      $("tDusk").checked = false;
-    } else if (mins >= duskStartMins && mins < 23 * 60) {
-      $("tDusk").checked = true;
+      $("duskDsc").textContent = isWarmSeason
+        ? "Сейчас весна–лето: авто с 20:30 до 23:00"
+        : "Сейчас осень–зима: авто с 17:00 до 23:00";
+
+      if (mins >= 23 * 60 || mins < 8 * 60) {
+        $("tNight").checked = true;
+        $("tDusk").checked = false;
+      } else if (mins >= duskStartMins && mins < 23 * 60) {
+        $("tNight").checked = false;
+        $("tDusk").checked = true;
+      } else {
+        $("tNight").checked = false;
+        $("tDusk").checked = false;
+      }
+      calc();
     }
+
+    $("btnNow").onclick = function() {
+      isPlanned = false;
+      $("planTime").style.display = "none";
+      $("btnNow").style.background = "var(--acc)";
+      $("btnNow").style.color = "#0b111e";
+      $("btnNow").style.borderColor = "var(--acc)";
+      $("btnPlan").style.background = "rgba(255,255,255,.06)";
+      $("btnPlan").style.color = "var(--txt)";
+      $("btnPlan").style.borderColor = "var(--brd)";
+      applyTimeRules();
+    };
+
+    $("btnPlan").onclick = function() {
+      isPlanned = true;
+      if (!$("planTime").value) $("planTime").value = "18:00";
+      $("planTime").style.display = "block";
+      $("btnPlan").style.background = "var(--acc)";
+      $("btnPlan").style.color = "#0b111e";
+      $("btnPlan").style.borderColor = "var(--acc)";
+      $("btnNow").style.background = "rgba(255,255,255,.06)";
+      $("btnNow").style.color = "var(--txt)";
+      $("btnNow").style.borderColor = "var(--brd)";
+      applyTimeRules();
+    };
+
+    $("planTime").onchange = applyTimeRules;
 
     function pin(c) {
       return L.divIcon({
@@ -232,7 +287,6 @@
       }
       return "none";
     }
-
     async function geo(lat, lon) {
       try {
         var u = ["https:", "", "nominatim.openstreetmap.org", "reverse"].join("/") + "?format=json&lat=" + lat + "&lon=" + lon + "&accept-language=ru";
@@ -298,6 +352,7 @@
       syncDetourAuto();
       calc();
     }
+
     function calc() {
       if (!pA || !pB) {
         $("prcTxt").textContent = "—";
@@ -346,7 +401,6 @@
       $("trfTxt").textContent = l;
       $("subBtn").disabled = false;
     }
-
     map.on("click", async function(e) {
       if (!pA) {
         pA = e.latlng;
@@ -400,6 +454,7 @@
       calc();
     };
     $("tPromo").onchange = calc;
+    applyTimeRules();
 
     $("frm").onsubmit = function(e) {
       e.preventDefault();
@@ -408,11 +463,13 @@
       btn.disabled = true; btn.textContent = "Отправляю..."; msg.textContent = "";
 
       var ym = ["https:", "", "yandex.ru", "maps", ""].join("/") + "?rtext=" + pA.lat + "," + pA.lng + "~" + pB.lat + "," + pB.lng + "&rtt=auto";
+      var timeStr = (isPlanned && $("planTime").value) ? ("Ко времени (" + $("planTime").value + ")") : "Сейчас (~30 мин)";
       var lines = [
         "🚗 <b>НОВАЯ ЗАЯВКА — ВАШ КУРЬЕР</b>",
         "📍 <b>Откуда:</b> " + $("aTxt").textContent,
         "🏁 <b>Куда:</b> " + $("bTxt").textContent,
         "📏 <b>Дистанция:</b> " + km + " км",
+        "🕒 <b>Подача:</b> " + timeStr,
         "💰 <b>Цена:</b> <b>" + total + " ₽</b> (" + tName + ")",
         "📞 <b>Клиент:</b> " + $("phone").value.trim()
       ];
@@ -452,7 +509,7 @@
         msg.textContent = "✅ Заявка принята! Скоро свяжусь с вами.";
         $("frm").reset();
         if (promoCfg.active) $("tPromo").checked = true;
-        calc();
+        $("btnNow").click();
         btn.disabled = false;
         btn.textContent = "Оформить заказ";
       }, 900);
